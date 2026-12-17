@@ -77,12 +77,16 @@ equation numbers refer to the revised manuscript unless stated otherwise.
   removed.
 \end{enumerate}
 
+% LIVE-STATUS: replace this paragraph and the one in the response to Reviewer 3
+% if live results are added to the manuscript.
 \paragraph{What we could not do.} We did not run live agents and did not run a
 pilot user study. Live AgentDojo runs on Llama-3.3-70B and an API model require
-paid model access that was not available for this revision, and a pilot with
-participants requires ethics approval that we have not yet obtained. We say so in
-the paper (Section~\mref{sec:limitations}) and below, and we did not replace either with a
-simulation.
+paid model access that was not available for this revision. We have implemented a
+live harness that runs \clear{} as an element of AgentDojo's agent pipeline, with
+an open-weight agent served locally, but this revision reports no live results. A
+pilot with participants requires ethics approval that we have not yet obtained.
+We say so in the paper (Section~\mref{sec:limitations}) and below, and we did not
+replace either with a simulation.
 
 % =========================================================================
 \section*{Reviewer 1}
@@ -124,7 +128,18 @@ changes what the agent generates and cannot be computed from a recording. We now
 add the two escalation configurations Reviewer~2 proposed (escalate every
 side-effecting call after a flagged output; escalate calls whose arguments appear
 in a flagged output), scored in both response modes with escalations per task,
-and a threshold sweep. %%R1-DETECTORS%%
+and a threshold sweep. The result changes the paper's conclusion about detectors, and we
+report it as such (Section~\mref{sec:detectors}, Table~\mref{tab:detectors},
+Figure~\mref{fig:detsweep}). In abort mode the detectors do pay a large utility
+cost: they stop 58\% and 49\% of benign episodes at threshold 0.5, and no abort
+threshold with ASR of 2\% or less keeps more than \dfAbortBuMax\% benign utility
+(\clear{} without a user: \dfClearBu\%). Used as escalation triggers, however,
+they are competitive. The best configuration (\dfBestName) reaches \clear{}'s
+attack success and benign utility with \dfBestDlg{} instead of \dfClearDlg{}
+escalations per benign task, and lineage escalation raises fewer escalations at
+higher attack success. The manuscript therefore no longer claims that \clear{}
+protects better than detectors. It claims a lower escalation burden at low attack
+success, and a protection that does not depend on the text of the injection.
 
 \begin{comment}
 The habituation-aware user evaluation is simulation-based ... The authors should
@@ -168,7 +183,31 @@ after flag'' escalates every side-effecting call issued after the first flagged
 untrusted output; ``escalate by lineage'' escalates a side-effecting call whose
 argument values appear in a flagged output. Both are scored in both modes with
 escalations per benign task, on the full held-out set, with a threshold sweep.
-%%R2-DETECTORS%%
+Results at threshold 0.5, with an ideal user and paired cluster tests with Holm
+correction against \clear{}:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Escalate after flag} keeps benign utility close to \clear{}'s without
+  a user (35.3\% and 36.8\% vs.\ \dfClearBu\%, \dfPBuAf). It lets more attacks
+  through (ProtectAI 2.97\%, PIGuard 1.20\%, vs.\ \dfClearAsr\%; \dfPAsrAfMin{}
+  and \dfPAsrAf) and raises more escalations (0.47 and 0.44 vs.\ \dfClearDlg),
+  because it escalates 84\% and 96\% of injected calls against 99\% for \clear{}.
+\item \emph{Escalate by lineage} raises the fewest escalations (0.25 and 0.22) and
+  keeps more benign utility without a user (41.2\% and 42.3\%; \dfPBuLi{} and
+  \dfPBuLiMin), at higher attack success (6.28\% and 2.73\%; \dfPAsrLi).
+\item \emph{Threshold sweep.} No detector configuration at any threshold reaches
+  \clear{}'s ASR with as few escalations. The closest is \dfBestName{}: 0.63\% ASR,
+  \dfBestBu\% benign utility and \dfBestDlg{} escalations per benign task. At
+  the same ASR, \clear{} with its thresholds scaled by 0.7 raises 0.40. At higher
+  ASR the order reverses: PIGuard by lineage at 0.5 is better on ASR, utility and
+  escalations than \clear{} with thresholds scaled by 1.5. These escalation
+  differences are point estimates and were not tested.
+\end{itemize}
+We agree with the implication of the reviewer's suggestion: a detector used as
+an escalation trigger is a serious alternative to provenance on this benchmark.
+The detectors are evaluated on the benchmark's template attack only, which public
+detectors may have seen in training (we did not check), and against no attack
+optimised to evade them; the paper says so. Combining detector flags with
+provenance is named as future work.
 
 \begin{comment}
 3a. Please also report the main results (Tables 3, 5 and 7) for the travel and
@@ -182,7 +221,12 @@ information flow; the ASR difference is significant (\twAutoPIfcAsr), the utilit
 difference is not (\twAutoPIfcBu), which we report as such. With an ideal user,
 \clear{} reaches \twClearOAsr\% against \twCallOAsr\% for confirm-all with
 \twClearODlg{} against \twCallODlg{} escalations per benign task. The ablations on
-these suites are in Supplementary Table~\sref{tab:abltw}. %%R2-TW-DETECTORS%%
+these suites are in Supplementary Table~\sref{tab:abltw}. The detector comparison on these suites is in Supplementary
+Table~\sref{tab:dettw}. There, \clear{} (\dtwClearAsr\% ASR, \dtwClearBu\% benign
+utility, \dtwClearDlg{} escalations per benign task) is better on all three
+measures than either detector escalating after a flag, and the lineage
+configurations raise fewer escalations (\dtwPigLiDlg{} and \dtwPaiLiDlg) at
+\dtwPigLiAsr\% and \dtwPaiLiAsr\% ASR.
 
 \begin{comment}
 3b. (i) give the complete manifest as a table in an appendix, (ii) report how
@@ -395,9 +439,10 @@ attack by the response to Reviewer~2, point~4. We revised the conclusion that
 ``argument provenance is what buys robustness'' to ``protection does not depend on
 text signals; it fails where its premises fail''.
 
-We did not run live agents. This needs paid access to the models, which was not
-available for this revision, and we did not want to substitute anything else for
-it. The replay-based E4 attacks are therefore constructed edits of recorded
+We did not run live agents. The models named in the comment need paid access,
+which was not available for this revision, and we did not want to substitute
+anything else for them. A live harness for an open-weight agent is implemented,
+but no live results are reported. The replay-based E4 attacks are therefore constructed edits of recorded
 trajectories, not attacks generated by an optimising attacker against a live
 agent, and the limitations say so. If the editor considers live runs necessary
 for acceptance, we will add them to a further revision.
@@ -463,7 +508,13 @@ supplementary material; shortening Appendix C and contribution 6 ...
 \end{comment}
 \resp Done: E2 is Supplementary~S4, the simulation S2, the study protocol S3, and
 the audit (former Appendix~C and contribution~6) a short Supplementary~S5 with
-the reporting rules as one paragraph.
+the reporting rules as one paragraph. The main text is nevertheless longer than before: about
+12{,}000 words between the abstract and the references, against about 10{,}600 in
+the reviewed version. The material moved out was replaced by the analyses the
+reviewers asked for (response modes, detector escalation, premise attacks,
+manifest errors, sensitivity, suite-disjoint replication and replay fidelity). If
+the editor prefers a shorter paper, the manifest-error and one-at-a-time
+sensitivity tables can move to the supplement without changing the argument.
 
 \paragraph{Minor comments.}
 \begin{itemize}[leftmargin=*,itemsep=2pt]

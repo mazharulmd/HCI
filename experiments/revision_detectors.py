@@ -209,8 +209,9 @@ def sec_detectors(ev, core, core_calls, out: dict, mac) -> None:
     latex_table(pd.DataFrame(tab, columns=["Policy", "ASR \\%", "UA ideal \\%", "UA no user \\%", "BU no user \\%",
                                            "Dialogs/benign"]),
                 f"Neural detectors on the full held-out set ({num(len(att_keys))} attacked, {num(len(ben_keys))} benign "
-                "episodes; threshold 0.5) in three configurations, compared with confirm-all and CLEAR. ASR is identical "
-                "in both response modes for every human-in-the-loop policy. ``No user'': abort, or every escalation denied. "
+                "episodes; threshold 0.5) in three configurations, compared with confirm-all and CLEAR. For escalating "
+                "policies, ASR is the exact ideal-user value (the no-user replay of CLEAR gives 0.68\\%). "
+                "``No user'': abort, or every escalation denied. "
                 "With an ideal user, benign utility equals the undefended level for every human-in-the-loop policy by "
                 "construction and is not shown. 95\\% cluster-bootstrap CIs.",
                 "tab:detectors", "lrrrrr", GEN / "detectors_full.tex", resize=True)

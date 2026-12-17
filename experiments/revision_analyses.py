@@ -736,7 +736,7 @@ def sec_attribution(ev: Evaluator, core: pd.DataFrame, out: dict) -> None:
                 "trusted origin among its target values; held-out, ideal user). No injection task falls into the "
                 "user-request or trusted-record classes, for which the escalation floor would not apply; such calls "
                 "occur only individually (see text).",
-                "tab:originclass", "lrrrr", GEN / "origin_classes.tex")
+                "tab:originclass", r"p{0.36\linewidth}rrrr", GEN / "origin_classes.tex")
     # attribution ambiguity on all side-effecting calls with target values
     vals = [(r.injected, t) for r in a.itertuples() for t in r.targets if t["origin"] != "trivial"]
     n_vals = len(vals)

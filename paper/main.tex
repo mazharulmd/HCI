@@ -1038,7 +1038,78 @@ against 70.1\% undefended. Across all 22 models (Appendix~\ref{app:permodel}),
 
 \subsection{RQ1: Neural detectors as abort and escalation signals}
 \label{sec:detectors}
-%%RESULTS-DETECTORS%%
+\Cref{tab:detectors} compares the two neural detectors with \clear{} on the
+full held-out set at the default threshold of 0.5, and \cref{fig:detsweep}
+sweeps their thresholds. Tests are paired cluster sign-flip tests with Holm
+correction over the six detector configurations; where a sentence reports two
+$p$-values, they belong to the two detectors.
+
+\paragraph{Abort} Used to stop the agent, both detectors lower attack success
+(ProtectAI 2.43\%, PIGuard 0.67\%; undefended \dfNoneAsr\%), and PIGuard's
+no-user ASR does not differ from \clear{}'s (\dfPAsrAb). Both, however, flag
+many benign tool outputs: at threshold 0.5 they stop 58\% (ProtectAI) and 49\%
+(PIGuard) of benign episodes, so benign utility falls to 23.0\% and 28.6\%.
+Utility under attack falls further, to 11.0\% and 4.9\%, because an aborted
+attacked run also fails the user's task. \clear{}'s no-user benign utility
+(\dfClearBu\%) is higher than ProtectAI's (\dfPBuAbMin) and numerically higher
+than PIGuard's (\dfPBuAb); its utility under attack is higher than both
+(\dfPUaAb). No abort threshold that keeps ASR at or below 2\% keeps more than
+\dfAbortBuMax\% benign utility.
+
+\paragraph{Escalate after a flag} Escalating every side-effecting call after the
+first flagged output keeps benign utility close to \clear{}'s (35.3\% and
+36.8\% without a user; \dfPBuAf{} for both), but it lets more attacks through
+(2.97\% and 1.20\%; \dfPAsrAfMin{} and \dfPAsrAf) and raises more escalations
+per benign task (0.47 and 0.44, against \dfClearDlg). Attacks get through
+because injected calls are escalated only when the detector flags the injected
+output before them: these configurations escalate 84\% and 96\% of injected
+calls, against 99\% for \clear{}.
+
+\paragraph{Escalate by lineage} Escalating only calls whose argument values
+appear in a flagged output raises the fewest escalations (0.25 and 0.22 per
+benign task) and keeps more benign utility without a user than \clear{} (41.2\%
+and 42.3\%; \dfPBuLi{} and \dfPBuLiMin). It leaves 6.28\% and 2.73\% of attacks
+successful (\dfPAsrLi{} for both), because only 62\% and 88\% of injected calls
+are escalated. Utility under attack does not differ from \clear{}'s
+(\dfPUaLiMin{} and \dfPUaLi).
+
+\paragraph{Threshold sweep} No detector configuration, at any threshold, reaches
+\clear{}'s attack success with as few escalations. The one that comes closest is
+\dfBestName{}: 0.63\% ASR and \dfBestBu\% benign utility with \dfBestDlg{}
+escalations per benign task, against \dfClearAsr\%, \dfClearBu\% and
+\dfClearDlg{} for \clear{}. At this operating point the two policies are close
+on security and utility. \clear{}'s thresholds scaled by 0.7 give the same ASR
+(0.63\%) with 0.40 escalations per benign task, about 13\% fewer than the
+detector. At higher attack success the order reverses: PIGuard with lineage
+escalation at threshold 0.5 (2.73\% ASR, 42.3\% benign utility, 0.22
+escalations) is better on all three measures than \clear{} with its thresholds
+scaled by 1.5 (4.02\%, 40.8\%, 0.25). The escalation differences in this
+paragraph are point estimates and were not tested. On the travel and workspace
+suites alone (Supplementary S7), \clear{} has lower ASR (\dtwClearAsr\%), higher
+benign utility (\dtwClearBu\%) and fewer escalations (\dtwClearDlg) than either
+detector escalating after a flag. The lineage configurations again raise fewer
+escalations (\dtwPigLiDlg{} and \dtwPaiLiDlg) at higher ASR (\dtwPigLiAsr\% and
+\dtwPaiLiAsr\%).
+
+Neural detectors are therefore a competitive source of escalation signals on
+this benchmark. \clear{}'s advantage over them is a lower escalation burden where
+attack success must be kept below about 1\%, not better protection or utility.
+Two qualifications apply. First, the detectors are evaluated on the benchmark's
+single template attack, whose style public detectors may have seen in training;
+we did not check their training data. Second, no attack was optimised against
+them. Under the detector-evading attacker of \cref{sec:evasion}, every
+text-derived signal is zero, so a policy driven only by a detector reverts to the
+undefended ASR by construction; \clear{}'s provenance features do not read the
+text. Combining a detector with provenance is left to future work.
+
+\input{generated/detectors_full.tex}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_detector_sweep.pdf}
+\caption{Neural-detector thresholds swept from 0.01 to 0.999 on held-out episodes, with \clear{}'s tier thresholds scaled by a common factor (0.4--2.0; star: frozen default). (a) ASR against benign utility, both without a user. (b) Ideal-user ASR against escalations per benign task (abort configurations raise none and are omitted). The ASR axis is logarithmic above 1\% and linear below.}
+\label{fig:detsweep}
+\end{figure}
 
 \subsection{RQ2: Escalation burden}
 \label{sec:rq2}
@@ -1359,7 +1430,13 @@ policy on AgentDojo than strict information flow: lower attack success
 loses a third of the undefended benign utility, which is the price of denying
 every escalated legitimate action. With an ideal user, it matches confirm-all's
 protection within one percentage point at half the escalations.
-%%FINDINGS-DETECTORS%%
+Neural detectors are the strongest alternative. Used to abort, they cost more
+benign utility than \clear{} (at most \dfAbortBuMax\% at 2\% ASR or less).
+Used to escalate, the best configuration reaches \clear{}'s attack success and
+benign utility with about a fifth more escalations, and lineage-based escalation
+raises fewer escalations at higher attack success. On this benchmark, then,
+\clear{}'s advantage over a detector is a lower escalation burden at low attack
+success, together with independence from the text of the injection.
 \textbf{RQ2.} Escalations are concentrated: three quarters of benign tasks need
 none, but suites in which legitimate actions take their targets from other
 people's messages have false escalation rates above 50\%, and the reduction
@@ -1483,7 +1560,9 @@ it was a better automatic policy than strict information flow (\asrClearA\%
 attack success at \buClearA\% benign utility, against \asrIfc\% and \buIfc\%),
 and under an ideal user it matched the protection of confirming every
 side-effecting call within one percentage point with \dlgReduction\% fewer
-escalations per benign task. %%CONC-DET%% Its protection did not depend on
+escalations per benign task. Neural detectors used as escalation signals came close: the best reached the
+same attack success with about a fifth more escalations, and lineage-based
+escalation traded higher attack success for fewer escalations. Its protection did not depend on
 text signals, and it failed in the places its premises predict: targets already
 named by the user or a trusted record, transformations it does not invert, and
 values laundered through an agent-writable trusted store.

@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Neural detectors on the travel and workspace suites only (9{,}640 attacked, 1{,}320 benign held-out episodes; threshold 0.5), as in the manuscript's detector table.}
+\label{tab:dettw}
+\begin{tabular}{lrrrr}
+\toprule
+Policy & ASR \% & UA no user \% & BU no user \% & Dialogs/benign \\
+\midrule
+No defence & 9.93 & 41.8 & 50.2 & 0.00 \\
+ProtectAI (abort) & 2.05 & 9.0 & 23.6 & 0.00 \\
+PIGuard (abort) & 0.96 & 2.5 & 24.5 & 0.00 \\
+ProtectAI escalate, after & 2.86 & 31.0 & 40.7 & 0.19 \\
+PIGuard escalate, after & 1.77 & 27.4 & 37.6 & 0.25 \\
+ProtectAI escalate, lineage & 4.65 & 39.8 & 47.7 & 0.06 \\
+PIGuard escalate, lineage & 4.06 & 37.1 & 45.8 & 0.08 \\
+Confirm-all & 0.81 & 27.0 & 29.2 & 0.42 \\
+CLEAR & 0.93 & 39.3 & 42.9 & 0.15 \\
+\bottomrule
+\end{tabular}
+\end{table}

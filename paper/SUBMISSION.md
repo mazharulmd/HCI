@@ -1,5 +1,37 @@
 # Submission package: *Information Processing & Management* (Elsevier)
 
+## Major revision (IPM-D-26-09598)
+
+Build: `scripts/build_paper.sh` (manuscript, supplement, response; the response
+takes its section and table numbers from the other two through `xr-hyper`, so
+build in that order), then
+`python scripts/latex_to_docx.py --out paper/submission_ipm/Manuscript_anonymized.docx`.
+
+| Upload type | File in `paper/submission_ipm/` |
+|---|---|
+| Response to reviewers (anonymised) | `Response_to_reviewers.pdf` |
+| Revised manuscript without author details | `Manuscript_anonymized.docx` or `.pdf`; LaTeX source `Manuscript_LaTeX_source.zip` |
+| Supplementary material | `Supplementary_material.pdf` |
+| Highlights | `Highlights.docx` |
+| Title page with author details | `Title_page.docx` / `.pdf` |
+| Cover letter | `Cover_letter_revision.docx` / `.pdf` |
+
+Before uploading:
+
+* Paste the revised abstract from `main.tex` into the Editorial Manager abstract
+  field (Reviewer 2 noted that the field still held the old abstract).
+* Do **not** open and re-save `Manuscript_anonymized.docx` in Word: Word writes
+  the account name into the document properties (this happened in the first
+  upload). If it must be edited, run File > Info > Inspect Document > Document
+  Properties and Personal Information > Remove All before uploading.
+* Check the PDF that Editorial Manager builds: it is rendered from the DOCX.
+* The response states that no live runs and no pilot study were done. If live
+  results from the Colab harness are added, update the paragraphs marked
+  `LIVE-STATUS` in `response_to_reviewers.tex`, the cover letter, and the
+  limitations.
+* The main text is longer than the reviewed version (about 12,000 against 10,600
+  words between abstract and references); the response says so.
+
 The review is **double-anonymized**: the manuscript contains no author names,
 affiliations or identifying links; author details are only on the title page.
 
@@ -59,5 +91,5 @@ journal's Guide for Authors. Re-check the Guide for Authors when submitting.
 * No human participants were studied. The user study is a proposed protocol with
   an apparatus and a power analysis; every result about people is from a labelled
   simulation.
-* No new live LLM runs were made; the evaluation replays recorded AgentDojo
-  trajectories.
+* No live LLM runs are reported; the evaluation replays recorded AgentDojo
+  trajectories. A live harness (`experiments/live/`) exists but has no results yet.
