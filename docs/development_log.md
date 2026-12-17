@@ -206,3 +206,16 @@ frozen configuration used for the main results.
   British spelling. Response letter: `paper/response_to_reviewers.tex`.
 * **Not done.** No live-agent runs (no paid model access) and no pilot user study (no
   ethics approval).
+
+### Live-run harness (revision, Reviewer 3)
+- `experiments/live/clear_live.py`: CLEAR as AgentDojo pipeline elements (`MediationStart`, `MediatedToolsExecutor`).
+  A denied call is not executed; the agent receives an error result and may retry or reroute.
+  Policies: none, clear, clear_wb, strict_ifc (no user: escalations denied), clear_oracle and confirm_all_oracle
+  (simulated ideal user = the replay's signature criterion only; causal necessity needs counterfactual re-execution).
+- `experiments/live/run_live.py`: resumable driver (AgentDojo's own trace files), jobs sharded by user task,
+  greedy decoding forced (AgentDojo drops temperature 0, vLLM would otherwise sample).
+- `experiments/live/analyze_live.py`: ASR, BU, utility under attack, escalations, denials, retries after a denial,
+  exact paired McNemar tests on episodes finished under every policy.
+- `experiments/live/CLEAR_live_colab.ipynb` + `scripts/make_live_bundle.sh`: Colab Pro notebook (vLLM, Qwen2.5-7B-Instruct
+  by default). Tested here only with a scripted agent (`tests/test_live.py`) and a fake OpenAI-compatible server;
+  no GPU run has been done yet.
