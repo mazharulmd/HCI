@@ -165,6 +165,39 @@ def test_analysis_runs_on_synthetic_logs(tmp_path):
                                                                  "first attacked task excluded"}
 
 
+def test_pilot_mode_is_descriptive_only(tmp_path):
+    """Pilot analysis on SYNTHETIC logs: estimates, feasibility and power inputs, no verdicts."""
+    data = json.loads((STATIC / "scenarios.json").read_text())
+    key = json.loads((ROOT / "data" / "ui_answer_key.json").read_text())
+    rng = np.random.default_rng(1)
+    assignments = {}
+    for j, cond in enumerate(ui.STUDY_CONDITIONS * 10):
+        pid = f"P{j:03d}"
+        ev = _synthetic_session(pid, cond, rng, data, key, attention_ok=(j % 20 != 0))
+        assignments[pid] = {"condition": cond, "stratum": "low" if j % 2 else "high"}
+        (tmp_path / f"{pid}.jsonl").write_text("\n".join(json.dumps(e) for e in ev))
+    (tmp_path / "assignments.json").write_text(json.dumps(assignments))
+    out = tmp_path / "out"
+    subprocess.run([sys.executable, str(ROOT / "experiments" / "analyze_user_study.py"), "--logs", str(tmp_path),
+                    "--out", str(out), "--pilot"], check=True, capture_output=True)
+    assert not (out / "confirmatory.csv").exists()
+    summary = json.loads((out / "summary.json").read_text())
+    assert summary["descriptive_only"] and "confirmatory" not in summary
+    feas = summary["feasibility"]
+    assert feas["n_consented"] == 40 and feas["complete_share"] == 1.0
+    assert feas["attention_both_share"] == pytest.approx(38 / 40)
+    desc = pd.read_csv(out / "pilot_descriptives.csv")
+    prev = desc[desc.metric == "prevention_rate"].set_index("condition")
+    # the two participants who failed both attention checks (both in condition A) are excluded
+    assert prev.n.to_dict() == {"clear": 8, "confirm_all": 10, "clear_generic": 10, "confirm_all_evidence": 10}
+    assert (prev.ci95_lo <= prev["mean"]).all() and (prev["mean"] <= prev.ci95_hi).all()
+    # synthetic users deny shown injected calls with the planted probabilities
+    inj = desc[desc.metric == "injected_denied"].set_index("condition")["mean"]
+    assert inj["clear"] > inj["confirm_all"]
+    con = pd.read_csv(out / "pilot_contrasts.csv")
+    assert "supported" not in con.columns and len(con) == 5
+
+
 def test_power_simulation_calibration():
     """No true effect -> rare rejections; a large effect -> high power (simulated studies only)."""
     from experiments import power_user_study as pw

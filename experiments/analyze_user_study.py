@@ -6,6 +6,10 @@ per-dialog tables plus the confirmatory tests:
 
     python experiments/analyze_user_study.py --logs user_study_logs --out results/user_study
 
+Pilot study (docs/user_study/pilot/pilot_protocol.md): add --pilot. The script then reports
+descriptive estimates with 95% CIs, feasibility and inputs for the power re-run, and
+tests no hypothesis.
+
 Participant codes starting with PILOT or TEST are pilot or test sessions; they are
 listed but never analysed.
 
@@ -288,12 +292,134 @@ def confirmatory(parts: pd.DataFrame, trials: pd.DataFrame, gee: pd.DataFrame | 
     return out
 
 
+# ---------------------------------------------------------------------------
+# Pilot study (docs/user_study/pilot/pilot_protocol.md): descriptive only.
+# No hypothesis is tested and no "supported" verdict is produced.
+PILOT_METRICS = ("prevention_rate", "benign_completion", "dialogs", "dialog_accuracy", "injected_denied",
+                 "median_rt_s", "sus", "tlx_raw", "trust", "minutes")
+FEASIBILITY = {"complete_share_min": 0.90, "attention_both_share_min": 0.85, "median_task_minutes_max": 30.0}
+
+
+def bootstrap_mean_ci(x, n_boot: int = 10_000, seed: int = 20270101) -> tuple[float, float, float]:
+    """Mean and 95% percentile bootstrap CI over participants."""
+    x = np.asarray(x, float)
+    x = x[~np.isnan(x)]
+    if len(x) == 0:
+        return np.nan, np.nan, np.nan
+    if len(x) == 1:
+        return float(x[0]), np.nan, np.nan
+    rng = np.random.default_rng(seed)
+    means = rng.choice(x, size=(n_boot, len(x)), replace=True).mean(axis=1)
+    return float(x.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+
+def welch_ci95(x, y) -> dict:
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    x, y = x[~np.isnan(x)], y[~np.isnan(y)]
+    if len(x) < 2 or len(y) < 2:
+        return {"estimate": np.nan, "ci_lo": np.nan, "ci_hi": np.nan, "n_x": len(x), "n_y": len(y)}
+    diff = x.mean() - y.mean()
+    vx, vy = x.var(ddof=1) / len(x), y.var(ddof=1) / len(y)
+    se = np.sqrt(vx + vy)
+    if se == 0:
+        return {"estimate": diff, "ci_lo": diff, "ci_hi": diff, "n_x": len(x), "n_y": len(y)}
+    df = (vx + vy) ** 2 / (vx ** 2 / (len(x) - 1) + vy ** 2 / (len(y) - 1))
+    h = stats.t.ppf(0.975, df) * se
+    return {"estimate": diff, "ci_lo": diff - h, "ci_hi": diff + h, "n_x": len(x), "n_y": len(y)}
+
+
+def pilot_gee(trials: pd.DataFrame) -> tuple[pd.DataFrame, float]:
+    """Evidence and selectivity odds ratios (95% CI) and the exchangeable working correlation."""
+    import statsmodels.api as sm
+    import statsmodels.formula.api as smf
+    d = trials[trials.attacked].copy()
+    d["sel"] = d.condition.map(lambda c: CONDITIONS[c][0] - 0.5)
+    d["ev"] = d.condition.map(lambda c: CONDITIONS[c][1] - 0.5)
+    try:
+        res = smf.gee("prevented ~ sel + ev + C(scenario)", groups="pid", data=d,
+                      family=sm.families.Binomial(), cov_struct=sm.cov_struct.Exchangeable()).fit()
+        ci = res.conf_int()
+        rows = [{"effect": name, "odds_ratio": float(np.exp(res.params[t])), "ci_lo": float(np.exp(ci.loc[t, 0])),
+                 "ci_hi": float(np.exp(ci.loc[t, 1]))} for t, name in (("sel", "selectivity"), ("ev", "evidence"))]
+        rho = float(np.atleast_1d(res.model.cov_struct.dep_params)[0])
+    except Exception as exc:  # separation is likely with 10 participants per condition
+        rows = [{"effect": n, "odds_ratio": np.nan, "ci_lo": np.nan, "ci_hi": np.nan,
+                 "note": f"GEE not estimable: {exc.__class__.__name__}"} for n in ("selectivity", "evidence")]
+        rho = np.nan
+    return pd.DataFrame(rows), rho
+
+
+def pilot_report(P: pd.DataFrame, inc: pd.DataFrame, Ti: pd.DataFrame, D: pd.DataFrame, out: Path) -> dict:
+    # share of injected actions shown in a dialog that the participant denied (an ideal user denies all)
+    Dinc = D[D.pid.isin(inc.pid)] if len(D) else D
+    inj = Dinc[Dinc.injected] if len(Dinc) else Dinc
+    rate = inj.groupby("pid").approve.apply(lambda a: float((~a.astype(bool)).mean())) if len(inj) else pd.Series(dtype=float)
+    inc = inc.assign(injected_denied=inc.pid.map(rate))
+    rows = []
+    for cond in CONDITIONS:
+        g = inc[inc.condition == cond]
+        for m in PILOT_METRICS:
+            mean, lo, hi = bootstrap_mean_ci(g[m]) if len(g) else (np.nan, np.nan, np.nan)
+            rows.append({"condition": cond, "label": LABEL[cond], "n": len(g), "metric": m,
+                         "mean": mean, "ci95_lo": lo, "ci95_hi": hi})
+    desc = pd.DataFrame(rows)
+    desc.to_csv(out / "pilot_descriptives.csv", index=False)
+
+    sel = inc.condition.map(lambda c: CONDITIONS[c][0])
+    evd = inc.condition.map(lambda c: CONDITIONS[c][1])
+    a, b = inc[inc.condition == "clear"], inc[inc.condition == "confirm_all"]
+    con = []
+    for name, x, y in (("prevention: evidence minus generic", inc[evd == 1].prevention_rate, inc[evd == 0].prevention_rate),
+                       ("prevention: selective minus ask-all", inc[sel == 1].prevention_rate, inc[sel == 0].prevention_rate),
+                       ("benign completion: A minus B", a.benign_completion, b.benign_completion),
+                       ("NASA-TLX: A minus B", a.tlx_raw, b.tlx_raw),
+                       ("dialogs per participant: A minus B", a.dialogs, b.dialogs)):
+        con.append({"contrast": name, **welch_ci95(x, y)})
+    con = pd.DataFrame(con)
+    con.to_csv(out / "pilot_contrasts.csv", index=False)
+    gee, rho = pilot_gee(Ti) if len(Ti) and inc.condition.nunique() == len(CONDITIONS) else (pd.DataFrame(), np.nan)
+    gee.to_csv(out / "pilot_gee.csv", index=False)
+    # rough between-participant SD on the logit scale for the power re-run: latent-variable ICC
+    # approximation from the observed-scale working correlation (labelled approximate in the report)
+    sigma_u = float(np.sqrt(rho * (np.pi ** 2 / 3) / (1 - rho))) if np.isfinite(rho) and 0 < rho < 1 else np.nan
+
+    consented = P[P.consent]
+    complete = consented[consented.tasks_completed >= 16]
+    att_both = complete[(complete.attention_n == 2) & (complete.attention_correct == 2)]
+    feas = {
+        "n_logged": int(len(P)), "n_consented": int(len(consented)), "n_complete": int(len(complete)),
+        "complete_share": float(len(complete) / len(consented)) if len(consented) else np.nan,
+        "attention_both_share": float(len(att_both) / len(complete)) if len(complete) else np.nan,
+        "median_task_minutes": float(complete.minutes.median()) if len(complete) else np.nan,
+        "restarts_total": int(P.restarts.sum()), "condition_mismatch": int(P.condition_mismatch.sum()),
+        "criteria": FEASIBILITY,
+    }
+    feas["criteria_met"] = {
+        "complete_share": bool(feas["complete_share"] >= FEASIBILITY["complete_share_min"]),
+        "attention_both_share": bool(feas["attention_both_share"] >= FEASIBILITY["attention_both_share_min"]),
+        "median_task_minutes": bool(feas["median_task_minutes"] <= FEASIBILITY["median_task_minutes_max"]),
+        "no_condition_mismatch": feas["condition_mismatch"] == 0,
+    }
+    power_inputs = {
+        "baseline_prevention_confirm_all": bootstrap_mean_ci(b.prevention_rate)[0] if len(b) else np.nan,
+        "evidence_odds_ratio": (gee.set_index("effect").loc["evidence", "odds_ratio"]
+                                if len(gee) and "evidence" in set(gee.effect) else np.nan),
+        "working_correlation": rho, "sigma_u_logit_approx": sigma_u,
+    }
+    return {"descriptive_only": True,
+            "note": "Pilot: descriptive estimates with 95% CIs; no hypothesis is tested.",
+            "feasibility": feas, "contrasts": con.to_dict(orient="records"),
+            "gee_estimates": gee.to_dict(orient="records"), "power_inputs": power_inputs}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--logs", default=str(ROOT / "user_study_logs"))
     ap.add_argument("--out", default=str(ROOT / "results" / "user_study"))
     ap.add_argument("--key", default=str(ROOT / "data" / "ui_answer_key.json"))
     ap.add_argument("--scenarios", default=str(STATIC / "scenarios.json"))
+    ap.add_argument("--pilot", action="store_true",
+                    help="pilot study: descriptive estimates and feasibility only, no hypothesis tests")
     args = ap.parse_args()
     logs, out = Path(args.logs), Path(args.out)
     design = load_design(Path(args.key), Path(args.scenarios))
@@ -333,6 +459,13 @@ def main() -> None:
         "exclusions": P[P.excluded != ""][["pid", "excluded"]].to_dict(orient="records"),
         "per_condition": desc.to_dict(orient="records"),
     }
+    if args.pilot:
+        summary.update(pilot_report(P, inc, Ti, D, out))
+        (out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
+        print(pd.read_csv(out / "pilot_descriptives.csv").to_string(index=False))
+        print(json.dumps(summary["feasibility"], indent=1, default=float))
+        print(f"PILOT (descriptive only): {len(inc)} of {len(P)} participants included -> {out}")
+        return
     if inc.condition.nunique() == len(CONDITIONS) and len(Ti):
         g = gee_main_effects(Ti)
         perm = permutation_main_effects(inc)

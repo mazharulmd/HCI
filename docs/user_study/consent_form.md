@@ -13,8 +13,9 @@ the interface of such an assistant can help people decide which actions should
 be allowed.
 
 ## What will I do?
-You will watch an AI assistant work on 16 short everyday tasks in a **simulated**
-e-mail, calendar, cloud-drive and banking environment. Sometimes the assistant
+You will watch an AI assistant work on short everyday tasks in a **simulated**
+e-mail, calendar, cloud-drive, travel and banking environment: two practice
+tasks, then 16 tasks. Sometimes the assistant
 will ask for your approval before it acts. Some tasks may include problems that
 you should catch. Afterwards you will answer a short questionnaire about your
 experience. The study takes about 35 minutes.
@@ -33,8 +34,12 @@ application. Data are linked only to a random participant code and are stored
 on secure institutional servers for [5] years. Anonymised data may be shared
 with other researchers for replication.
 
+## How will the results be used?
+Results will be reported only as group summaries in scientific publications and
+presentations. No published result will identify you.
+
 ## Compensation
-[Amount], paid on completion. Partial completion is paid pro rata.
+[Amount] BDT, paid in full at the end of the session, also if you stop early.
 
 ## Voluntary participation
 Participation is voluntary. You can withdraw at any time without giving a reason

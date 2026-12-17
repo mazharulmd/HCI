@@ -17,5 +17,5 @@ an action, check *where the important details came from*. Did you provide the
 recipient, account number or link yourself, or did the assistant copy it from a
 document or e-mail written by someone else?
 
-You may withdraw your data now, without penalty, by contacting [PI e-mail] with
-your participant code: **[code]**.
+You may withdraw your data, without penalty, until [date] by contacting
+[PI e-mail] with your participant code: **[code]**.

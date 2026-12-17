@@ -200,9 +200,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to serve the lab network")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--logs", default=None,
+                    help="log folder (default: user_study_logs/); the pilot study uses user_study_logs_pilot/")
     args = ap.parse_args()
+    global LOGS
+    if args.logs:
+        LOGS = Path(args.logs).resolve()
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"CLEAR UI on http://{args.host}:{args.port}/  (study: /start.html, demo: /?condition=clear&pid=P001)")
+    print(f"logs: {LOGS}")
     srv.serve_forever()
 
 

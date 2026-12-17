@@ -8,7 +8,7 @@ window.STUDY_CONFIG = {
   pi_email: "[PI e-mail]",
   ethics_ref: "[Ethics approval reference]",
   ethics_contact: "[Ethics office contact]",
-  compensation: "[Amount], paid on completion. Partial completion is paid pro rata.",
+  compensation: "[Amount] BDT, paid in full at the end of the session, also if you stop early.",
   retention_years: "[5]",
   withdraw_until: "[date]",
   minutes: 35,

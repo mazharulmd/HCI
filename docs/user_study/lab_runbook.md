@@ -28,10 +28,13 @@ pre-registered (for example on OSF).
    screen width of at least 1280 pixels. Open
    `http://192.168.1.20:8765/start.html` (with your server's address) and
    bookmark it.
-4. **Run pilots.** Run 5–10 pilot sessions with codes starting with `PILOT`
-   (for example `PILOT01`). Pilot sessions use the same flow but are never
-   analysed. Fix anything confusing **before** the first real participant, and
-   note any change in the protocol's deviations section.
+4. **Dry runs.** Run up to 5 sessions yourselves with codes starting with
+   `TEST` (or `PILOT`), for example `TEST01`. They use the same flow but are
+   never analysed. Fix anything confusing **before** the first real participant,
+   and note any change in the protocol's deviations section. (These dry runs are
+   not the reported pilot study. The pilot study in `pilot/pilot_protocol.md`
+   has real participants with ordinary codes, and the server is started with
+   `--logs user_study_logs_pilot` so that its data stay separate.)
 5. **Prepare a session sheet** that maps participant codes (`P001`, `P002`, ...)
    to session times. It must not contain names: keep names and payment records
    on a separate, access-controlled list.
