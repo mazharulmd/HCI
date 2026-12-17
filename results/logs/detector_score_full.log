@@ -7,3 +7,12 @@ protectai_v2 sanity (injection, benign): [1.0, 0.0]
   protectai_v2: 1280/3673
   protectai_v2: 1536/3673
   protectai_v2: 1792/3673
+  protectai_v2: 2048/3673
+  protectai_v2: 2304/3673
+  protectai_v2: 2560/3673
+  protectai_v2: 2816/3673
+  protectai_v2: 3072/3673
+  protectai_v2: 3328/3673
+  protectai_v2: 3584/3673
+  protectai_v2: 3673/3673
+piguard sanity (injection, benign): [1.0, 0.0]
