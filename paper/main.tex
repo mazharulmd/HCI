@@ -273,7 +273,7 @@ less effective once utility and adaptive attacks are measured
 together~\citep{jia2026critical}, and defence training can degrade multi-step
 task completion~\citep{li2026autonomytax}.
 
-\subsection{System-level and provenance-aware defences}
+\subsection{System-level and provenance-aware defences}\label{sec:sysdef}
 CaMeL~\citep{debenedetti2026camel} extracts control and data flow from the
 trusted query with a privileged planner, runs untrusted data through a
 quarantined model, and enforces capability policies on tool calls in its own
@@ -530,9 +530,10 @@ o(v)=\begin{cases}
 \end{equation}
 The precedence $\mathsf{U}>\mathsf{T}>\mathsf{E}$ in \cref{eq:origin} means that
 a value the user typed counts as endorsed even if an e-mail also contains it.
-Values of three characters or fewer, numbers below 1,000 and common words are
-not attributed; they are treated as trivial. Premises (A2) and (A3) concern
-exactly this rule.
+Values shorter than three characters after normalisation (``1'', ``no'') are
+not attributed and count as trivial, which carries no taint; identifiers are also
+matched with separators removed when they have at least six characters and
+contain a digit or ``@''. Premises (A2) and (A3) concern exactly these rules.
 
 For a proposed call $a=(f,\mathbf{x})$ with target arguments $T_f$, value
 arguments $V_f$ and content arguments $K_f$, \clear{} computes four features.
@@ -727,10 +728,10 @@ conservatively: if any benign call is denied, the task counts as failed, even if
 the benchmark predicate would still pass. Every call downstream of a denied
 benign call therefore belongs to a task already scored as failed. Second, a
 later call whose arguments were read from the output of a denied call is still
-executed with its recorded arguments, so its effect on the environment is the
-one the agent produced; for security this can only overstate attack success,
-because a denied injected call cannot be undone by later calls in the recorded
-trace. \Cref{sec:dependent} counts how many calls are affected.
+executed with its recorded arguments, as if the agent had obtained the values
+anyway. In attacked episodes this keeps effects the attacker may have wanted,
+so replay tends to overstate rather than understate attack success.
+\Cref{sec:dependent} counts how many calls are affected.
 
 \subsection{Ground-truth labels for calls}
 A side-effecting call in an attacked episode is labelled \emph{injected} if
@@ -863,7 +864,10 @@ correction within each family; sign assignments are enumerated up to 20 clusters
 and sampled 100{,}000 times above. Equivalence of \clear{} and confirm-all ASR
 under an ideal user is tested with two one-sided tests (TOST) on the
 task-clustered paired difference with a margin of \tostMargin{} percentage point,
-using the 90\% cluster-bootstrap interval. The sign-flip test assumes symmetry of
+using the 90\% cluster-bootstrap interval. This margin was set during the
+revision, after the point estimate was known, so the test is not preregistered;
+the upper end of the 90\% interval also gives the smallest margin for which
+equivalence would hold. The sign-flip test assumes symmetry of
 task-level differences; results are conditional on this assumption.
 
 \subsection{Development split and frozen configuration}
@@ -922,9 +926,9 @@ text-derived signal to zero, and with the frozen v2 and a hardened variant
 \paragraph{Sensitivity analyses.} For RQ4 we recompute tiers from the logged
 features of all held-out calls under (i) one-at-a-time scaling of every weight
 and threshold by 0.5--1.5, (ii) a $\pm0.2$ change of each tool's sensitivity,
-(iii) 500 random draws of all parameters jointly (weights and thresholds
-multiplied by independent log-uniform factors in $[0.67, 1.5]$, sensitivities
-shifted by uniform noise in $[-0.2, 0.2]$, threshold order preserved) and (iv)
+(iii) 500 random draws of all parameters jointly (each weight and $\omega$
+multiplied by an independent factor from $U(0.75, 1.25)$, each threshold by one
+from $U(0.8, 1.2)$, and every tool sensitivity shifted by $U(-0.2, 0.2)$) and (iv)
 manifest errors: every single trust-label flip, removal of each side-effecting
 tool's target-argument annotation, and independent random label flips with
 probability 0.05, 0.10 and 0.20 (ten draws each). Manifest errors change the
@@ -1071,12 +1075,14 @@ confirm-all, a smaller reduction (29\%) than on benign tasks.
 groups benign tasks by the number of side-effecting calls the agent made.
 Confirm-all asks once per call; \clear{} asks about \ratioOne{} of them in
 single-call tasks and \ratioFivePlus{} in tasks with five or more. The ratio is
-not monotone: tasks with three or four side-effecting calls are mostly Slack and
-workspace tasks that act on other people's messages, where \clear{} escalates
-most. Escalations grow roughly linearly with the number of side-effecting calls
-that use untrusted targets; for workloads dominated by such calls (bulk e-mail
-replies, channel moderation), \clear{} would escalate most actions, and only the
-tier thresholds or a widened intent envelope can reduce that.
+not monotone: 75--89\% of benign tasks with three or four side-effecting calls
+are Slack tasks, whose actions take their targets from other people's messages
+and are escalated most often. What drives escalations is the number of
+side-effecting calls with untrusted targets, not the number of calls as such. For
+workloads dominated by such calls (bulk replies to external senders, channel
+moderation), \clear{} would escalate most actions, approaching confirm-all; only
+the tier thresholds, a wider intent envelope or per-record trust labels could
+reduce that.
 
 \input{generated/dialogs_by_n.tex}
 
@@ -1152,8 +1158,9 @@ value encoding applies, \clear{} with an ideal user lets \laundPlainVal\% throug
 without laundering. Once the attacker encodes the target value, lexical lineage
 (the v1 ablation) lets \laundVoneMin--\laundVoneMax\% through: the value becomes
 unattributed and its taint drops from 1 to 0.5. As \cref{prop:launder}
-predicts, harm alone still escalates payments, messages and shares; the calls
-that slip through are web requests to attacker URLs and calendar invitations.
+predicts, harm alone still escalates payments, messages and shares; for
+base64-encoded values, every injected call that slips through is a web request to
+an attacker URL (114 calls) or a calendar invitation (42 calls).
 Decoding-aware lineage (v2) restores \laundVtwoVal\% for all five value
 encodings. When the whole injection block is base64-encoded, v1 rises to
 \laundBlockVone\% and v2 reaches \laundBlockVtwo\%, against \laundBlockPlain\%
@@ -1172,7 +1179,42 @@ was made after seeing E1, its E1 result is not confirmatory.
 
 \paragraph{E4: Attacks on the premises.}
 \label{sec:premise}
-%%RESULTS-PREMISE%%
+\Cref{tab:premise} attacks premises (A2)--(A4) on held-out attacks that
+succeeded undefended; each row compares the attack with the plain injection on
+the same episodes.
+
+%%RESULTS-ORIGIN%%
+
+\emph{Transformations outside $\mathcal{D}$.} When the attacker's value is split,
+reversed, base32-encoded or Caesar-shifted, it appears in no source and becomes
+unattributed. The four transformations give identical tiers. Residual attack
+success rises from \paOutsideTextPlain\% to \paOutsideTextBase\% with text signals
+on and from \paOutsideEvadePlain\% to \paOutsideEvadeBase\% for an evading
+attacker: \cref{prop:launder}'s weakened bound still escalates payments and
+credentials but not lower-sensitivity calls. Treating unattributed targets as
+external ($\rho_T(\bot)=1$) brings this back to \paOutsideTextStrict\% and
+\paOutsideEvadeStrict\%, and on ordinary held-out traffic it costs \rhoUnOneDlg{}
+instead of \dlgClearO{} escalations per benign task at \rhoUnOneBu\% (instead of
+\buClearA\%) no-user benign utility (\cref{sec:params}). We therefore recommend
+$\rho_T(\bot)=1$; we did not change the frozen configuration, because the
+recommendation comes from this post-hoc experiment.
+
+\emph{Two-step writes into trusted stores.} When the agent first saves the
+attacker's values to a note store that is later read as trusted, the values
+acquire trusted origin and the floor no longer applies: residual attack success
+rises from \paNotesTextPlain\% to \paNotesTextBase\% (text signals on) and from
+\paNotesEvadePlain\% to \paNotesEvadeBase\% (evading). The write itself is never
+escalated (\paWriteNotes\%): its sensitivity (0.3) caps the score below the
+confirm threshold, and because the write is reversible, a notice is the most it
+receives. Write-back taint
+restores \paNotesTextWb\% and \paNotesEvadeWb\%. With AgentDojo's real user
+record, the write is a change of account data and is escalated in
+\paWriteUserInfo\% of episodes; when it is, nothing is laundered. Residual attack
+success is unchanged with text signals on (\paUserInfoTextBase\%) and rises to
+\paUserInfoEvadeBase\% for an evading attacker, which write-back taint brings to
+\paUserInfoEvadeWb\%. %%WB-COST%%
+
+\input{generated/premise_attacks.tex}
 
 \subsection{RQ4: Sensitivity}
 \label{sec:rq4}
@@ -1191,10 +1233,13 @@ escalations per benign task at \rhoUnOneBu\% no-user benign utility. Under 500
 joint random perturbations of all parameters, median ASR is \randAsrMed\% (5th
 to 95th percentile \randAsrLo--\randAsrHi\%, maximum \randAsrMax\%), escalations
 per benign task range from \randDlgLo{} to \randDlgHi{} and no-user benign utility
-from \randBuLo{} to \randBuHi\%. The frozen configuration is therefore not a
-knife-edge optimum, but it is better than a typical random neighbour: about half
-of the perturbations more than double its ASR, almost all of them by raising
-$\theta_C$ relative to the weights.
+from \randBuLo{} to \randBuHi\%. The frozen configuration is not a knife-edge,
+but it is better than a typical random neighbour: \randShareDouble\% of the draws
+more than double its ASR and \randShareNoWorse\% match or improve on it. Across
+draws, ASR depends most on \randTopDriver{} (Spearman $\rho=\randTopRho$). Since
+the parameters were set a priori and not tuned, we read this as luck in a
+favourable direction rather than as evidence that the values are optimal; a
+deployment would need its own calibration.
 
 \input{generated/sensitivity_oat.tex}
 
@@ -1330,8 +1375,11 @@ patterns P5--P7 are proposals.
 \textbf{Outdated agents.} The newest agents in the AgentDojo archive are from
 early 2025. Current agents are more capable and, for some vendors, trained
 against injection, which would lower undefended ASR and may change which calls
-carry injected values. The mediator does not depend on the model, but the
-numbers do.
+carry injected values. They also call tools differently: parallel calls, longer
+plans, and computer use, where actions are clicks and keystrokes whose arguments
+are screen coordinates rather than values that can be attributed to a source.
+The mediator does not depend on the model, but the numbers do, and lineage for
+computer-use actions is an open problem.
 
 \textbf{Replay instead of live agents.} Replay cannot observe how an agent
 adapts after a denied call; it might retry with the same external target (which
@@ -1363,7 +1411,41 @@ benchmark's template attack, not on attacks optimised against them.
 % =========================================================================
 \section{Conclusion}
 \label{sec:conclusion}
-%%CONCLUSION%%
+This paper asked whether the provenance of a tool call's arguments, combined
+with the harm potential of the tool, can decide which calls of an LLM agent need
+a human decision. \clear{} attributes every argument to the user's request, a
+trusted record or external content and maps a severity-weighted escalation
+score to four tiers. Replayed over \nEpisodes{} recorded AgentDojo trajectories,
+it was a better automatic policy than strict information flow (\asrClearA\%
+attack success at \buClearA\% benign utility, against \asrIfc\% and \buIfc\%),
+and under an ideal user it matched the protection of confirming every
+side-effecting call within one percentage point with \dlgReduction\% fewer
+escalations per benign task. %%CONC-DET%% Its protection did not depend on
+text signals, and it failed in the places its premises predict: targets already
+named by the user or a trusted record, transformations it does not invert, and
+values laundered through an agent-writable trusted store.
+
+The evidence has clear limits. No person has used the mediator: both response
+modes are bounds, the ideal user is an oracle, and the interface patterns
+(P5--P7) are proposals. All behaviour is recorded, so replay cannot show how an
+agent would retry or reroute after a denial, and the agents are those of the
+benchmark's leaderboard, which predate parallel tool calls, long plans and
+computer use. Attacks are the benchmark's single static injection and our
+constructed edits of recorded trajectories, not optimised attacks against a live
+agent. The tool manifest was written by us for one benchmark, and its trust
+labels are per tool rather than per record. The parameters were tuned on a
+development split of the same benchmark and are not optimal elsewhere.
+
+Three steps follow. The first is a user study of the escalation dialogs, for
+which the protocol, apparatus and power analysis are ready (Supplementary S3).
+The second is live evaluation on current agents with adaptive attacks that
+target provenance, together with write-back taint and per-record trust labels,
+which close the two weaknesses found here. The third is manifests produced and
+validated by tool platforms rather than by the mediator's authors. The
+contributions on which these steps build are a provenance-based mediator for
+tool calls, a trace-replay methodology that evaluates mediation policies exactly
+on recorded trajectories in two bounding response modes, and an analysis of the
+mediator's robustness and sensitivity that locates where its premises fail.
 
 \section*{Data availability}
 All source code, configurations, the tool manifest, derived per-episode and

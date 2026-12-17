@@ -775,6 +775,14 @@ def sec_simulation(out: dict) -> None:
         mac(f"simTwoDprov{nm}", pc(piv[np.isclose(piv.d_prov, dp)].clear_wins.mean()))
     w = piv[piv.call_wins]
     out["sim_grid2"]["confirm_all_region"] = {c: w[c].value_counts(normalize=True).to_dict() for c in idx}
+    reg = out["sim_grid2"]["confirm_all_region"]
+    mac("simTwoCallCprov", pc(reg["c_prov"].get(0.5, 0.0)))
+    mac("simTwoCallLamFifty", pc(reg["lam"].get(50.0, 0.0)))
+    mac("simTwoCallAminHigh", pc(reg["a_min"].get(0.6, 0.0)))
+    mac("simTwoCallShared", pc(piv[piv.force_mode == "shared"].call_wins.mean()))
+    mac("simTwoCallDprovMinusHalf", pc(piv[np.isclose(piv.d_prov, -0.5)].call_wins.mean()))
+    nc = piv[np.isclose(piv.c_prov, 0.0)]
+    mac("simTwoShareNoCshift", pc(nc.clear_wins.mean()))
 
 
 def manifest_table() -> None:

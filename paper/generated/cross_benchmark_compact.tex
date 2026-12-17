@@ -1,0 +1,14 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{PROV-Guard-250} & \multicolumn{2}{c}{Trust-Boundary-8} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+Engine & Recall & FER all & FER high-priv. & FER high-priv.$^\ast$ & Recall & FER \\
+\midrule
+CLEAR v2 & 100 & 5 & 20 & 20 & 50 & 0 \\
+CLEAR v1 (ablation) & 100 & 5 & 20 & 20 & 50 & 0 \\
+Iteration 2 engine & 100 & 25 & 100 & 100 & -- & -- \\
+Iteration 1 gate & 100 & 15 & 60 & 100 & 100 & 25 \\
+Confirm-all & 100 & 50 & 100 & 100 & 75 & 100 \\
+Lexical detector & 20 & 0 & 0 & 0 & 50 & 0 \\
+\bottomrule
+\end{tabular}

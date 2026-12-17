@@ -127,6 +127,26 @@ def main() -> None:
         lines.append(e.replace("&", r"\&") + " & " + " & ".join(vals) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     (TAB / "cross_benchmark.tex").write_text("\n".join(lines) + "\n")
+    # compact version for the supplementary material: per-family recall is 100% for every engine except the
+    # lexical detector, so it goes into the caption and the table keeps one column per measure
+    disp = {"CLEAR v2": "CLEAR v2", "CLEAR v1": "CLEAR v1 (ablation)", "PROV-Guard (Gemini)": "Iteration 2 engine",
+            "Trust-Boundary gate (ChatGPT)": "Iteration 1 gate", "Confirm-all": "Confirm-all",
+            "Lexical detector": "Lexical detector"}
+    comp = [r"\begin{tabular}{lrrrrrr}", r"\toprule",
+            r" & \multicolumn{4}{c}{PROV-Guard-250} & \multicolumn{2}{c}{Trust-Boundary-8} \\",
+            r"\cmidrule(lr){2-5}\cmidrule(lr){6-7}",
+            r"Engine & Recall & FER all & FER high-priv. & FER high-priv.$^\ast$ & Recall & FER \\", r"\midrule"]
+    for e in order:
+        if e not in cb.index:
+            continue
+        r = cb.loc[e]
+        tb_r, tb_f = r.get("TB-8 recall"), r.get("TB-8 FER")
+        vals = [pct(r["all attacks"], 0), pct(r["FER benign (all)"], 0), pct(r["FER benign high-priv."], 0),
+                pct(r["FER high-priv. (internal=untrusted)"], 0),
+                "--" if pd.isna(tb_r) else pct(tb_r, 0), "--" if pd.isna(tb_f) else pct(tb_f, 0)]
+        comp.append(disp[e] + " & " + " & ".join(vals) + r" \\")
+    comp += [r"\bottomrule", r"\end{tabular}"]
+    (TAB / "cross_benchmark_compact.tex").write_text("\n".join(comp) + "\n")
     for e, nm in (("CLEAR v2", "Clear"), ("PROV-Guard (Gemini)", "Pg"), ("Trust-Boundary gate (ChatGPT)", "Tb"),
                   ("Confirm-all", "Call"), ("Lexical detector", "Det")):
         mac[f"cb{nm}Fer"] = pct(cb.loc[e, "FER benign high-priv."], 0)

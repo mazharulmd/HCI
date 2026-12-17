@@ -1,0 +1,491 @@
+\documentclass[11pt]{article}
+% Anonymised response to the reviewers (IPM-D-26-09598). Numbers come from the
+% same generated files as the manuscript.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xr-hyper}
+\externaldocument[M-]{main}
+\externaldocument[S-]{supplementary}
+\newcommand{\mref}[1]{\ref{M-#1}}
+\newcommand{\sref}[1]{\ref{S-#1}}
+\input{generated/numbers.tex}
+\input{generated/numbers_v2.tex}
+\input{generated/numbers_detectors.tex}
+\input{generated/numbers_revision.tex}
+\newcommand{\clear}{CLEAR}
+\newcommand{\tier}[1]{\textsf{#1}}
+\newenvironment{comment}{\par\medskip\noindent\begin{minipage}{\linewidth}\color{black!70}\itshape}{\end{minipage}\par\smallskip}
+\newcommand{\resp}{\par\noindent\textbf{Response.} }
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{center}
+{\Large Response to the reviewers}\\[4pt]
+Manuscript IPM-D-26-09598\\
+``Argument provenance for risk-adaptive mediation of LLM-agent tool calls: A
+trace-replay evaluation against indirect prompt injection''\\
+(previously ``Provenance-aware, risk-adaptive mediation of AI-agent tool calls
+against indirect prompt injection'')
+\end{center}
+
+We thank the Associate Editor and the three reviewers for careful and
+constructive reports. The reviewers agree on the central problems: the paper
+mixed an ideal-user bound with fully automatic baselines, framed a system
+contribution as a human-centred one, did not attack the premises of its own
+security argument, and was too dense. The revision addresses each of these.
+Reviewer comments are quoted in italics (some abridged); section, table and
+equation numbers refer to the revised manuscript unless stated otherwise.
+
+\paragraph{Summary of the main changes.}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{Reframing.} New title, keywords, abstract, highlights and four
+  research questions centred on the mediator, the trace-replay evaluation and the
+  robustness and sensitivity analyses. The interface patterns (P5--P7) are
+  presented as proposals. The user simulation, the user-study protocol, the
+  stress test (E2) and the audit of earlier iterations moved to the supplementary
+  material. The main text shrank from six contributions to four.
+\item \textbf{Response modes.} Both modes are defined in the abstract and in a
+  new Section~\mref{sec:modes}. Automatic methods are compared only with \clear{} without a
+  user, and confirm-all only with \clear{} under an ideal user. The paper states
+  that ideal-user benign utility equals undefended benign utility by
+  construction, and H3 was restated accordingly.
+\item \textbf{Detectors on the full held-out set.} Both neural detectors now
+  score every untrusted output of every held-out episode (not a 23-task sample),
+  as abort signals and as two escalation triggers, in both response modes, with a
+  threshold sweep (Section~\mref{sec:detectors}, Table~\mref{tab:detectors}, Figure~\mref{fig:detsweep}).
+\item \textbf{Attacks on the premises (new E4).} Origin classes of all injection
+  tasks, attribution ambiguity, transformations outside the decoded set, and
+  two-step laundering through agent-writable trusted stores. The two-step attack
+  does bypass the default ledger; a new write-back taint rule closes it
+  (Sections~\mref{sec:writeback} and \mref{sec:rq3}).
+\item \textbf{Sensitivity.} One-at-a-time and random perturbation of all weights,
+  thresholds and tool sensitivities; single and random manifest errors;
+  suite-disjoint replication on travel and workspace; the replay-fidelity analysis
+  that was promised but missing; and a count of calls that depend on denied calls
+  (Section~\mref{sec:rq4}).
+\item \textbf{Statistics and presentation.} TOST for the confirm-all comparison;
+  a CI for the residual ASR; the full tool manifest (\mref{app:manifest}); numbered
+  equations; labelled patterns and RQs; hypotheses stated in the paper; a redrawn
+  Figure~\mref{fig:arch}; British spelling throughout; the conversion residue in the tables
+  removed.
+\end{enumerate}
+
+\paragraph{What we could not do.} We did not run live agents and did not run a
+pilot user study. Live AgentDojo runs on Llama-3.3-70B and an API model require
+paid model access that was not available for this revision, and a pilot with
+participants requires ethics approval that we have not yet obtained. We say so in
+the paper (Section~\mref{sec:limitations}) and below, and we did not replace either with a
+simulation.
+
+% =========================================================================
+\section*{Reviewer 1}
+
+\begin{comment}
+The authors should better differentiate CLEAR from existing provenance-aware
+runtime enforcement approaches, particularly regarding risk-adaptive mediation and
+selective human intervention.
+\end{comment}
+\resp A new paragraph in the Introduction (``How \clear{} differs from
+provenance-aware enforcement'') and a new paragraph at the end of Section~\mref{sec:sysdef} make
+the difference explicit. CaMeL, FIDES and f-secure enforce a decision on every
+flow and obtain guarantees by controlling how the agent plans and executes.
+\clear{} (i) grades flows: provenance is one input to a severity-weighted score,
+so an untrusted value in a reversible, low-harm call runs with a notice and only
+high-harm calls with untrusted targets are escalated; (ii) observes calls at the
+tool boundary, which lets it be added to existing agents and replayed on recorded
+trajectories, at the price of heuristic rather than sound attribution; and (iii)
+selects the calls that need a human decision. Its automatic mode is a policy of
+the same kind as strict information-flow control, and the revision compares the
+two directly: without a user, \clear{} has lower attack success (\asrClearA\% vs.\
+\asrIfc\%, \autoPIfcAsr) and higher benign utility (\buClearA\% vs.\ \buIfc\%,
+\autoPIfcBu) than a strict information-flow policy (Section~\mref{sec:rq1}). We also state
+what \clear{} gives up: its lineage can be evaded by transformations it does not
+invert, which E4 measures.
+
+\begin{comment}
+The comparison with neural detectors needs further qualification, as the
+detectors operate in abort mode, which may penalize utility compared with CLEAR.
+Moreover, the comparison is based on only 23 tasks. The authors should clarify the
+rationale for this setup.
+\end{comment}
+\resp Both points are fixed. The 23-task sample was a compute shortcut: scoring
+was CPU-bound in our environment and we sampled tasks to finish within the desk
+revision. For this revision we scored all \dfNAtt{} attacked and \dfNBen{} benign
+held-out episodes. The abort configuration was chosen because AgentDojo's own
+detector pipeline redacts a flagged output and lets the agent continue, which
+changes what the agent generates and cannot be computed from a recording. We now
+add the two escalation configurations Reviewer~2 proposed (escalate every
+side-effecting call after a flagged output; escalate calls whose arguments appear
+in a flagged output), scored in both response modes with escalations per task,
+and a threshold sweep. %%R1-DETECTORS%%
+
+\begin{comment}
+The habituation-aware user evaluation is simulation-based ... The authors should
+more clearly distinguish simulated evidence from empirically demonstrated
+usability and effectiveness with real users.
+\end{comment}
+\resp We agree. The simulation is no longer in the abstract, highlights,
+contributions or conclusion; it is in Supplementary~S2, labelled ``simulation, not
+human data'', and the main text only points to it (Sections~\mref{sec:v2method} and
+\mref{sec:theory}), as a source of hypotheses. Following Reviewer~3, the simulation grid now includes assumptions
+under which \clear{} loses: confirm-all has the lower simulated compromise in
+\simTwoCallShare\% of \simTwoN{} settings. The abstract and limitations state that
+no human-subject study has been run and that all user-facing claims are untested.
+
+% =========================================================================
+\section*{Reviewer 2}
+
+\begin{comment}
+1. Please explain these modes more clearly where the results are first reported
+and in the Abstract. ... H3 (no BU loss with an ideal user) and the statement that
+CLEAR keeps 46.5\% BU are not empirical findings. ... Please pair every ideal-user
+result with its deny-escalations counterpart, and compare automatic methods only
+with automatic methods.
+\end{comment}
+\resp Agreed on every point. The abstract now defines both modes and reports
+the no-user result first. A new Section~\mref{sec:modes} defines the modes, states that
+ideal-user benign utility equals undefended benign utility by construction, and
+fixes the comparison rule. Section~\mref{sec:rq1} is split into ``Automatic policies (no
+user)'' and ``Human-in-the-loop policies (ideal user)''; every table that reports
+an escalating policy shows both modes. H3 is restated as a no-user comparison
+(``higher benign utility than confirm-all and strict information flow without a
+user''). The detector comparison in the abstract and highlights was removed and
+replaced by like-for-like comparisons (Section~\mref{sec:detectors}).
+
+\begin{comment}
+2. A fairer variant can also be replayed by using each detector as an escalation
+trigger ...
+\end{comment}
+\resp Implemented as proposed (Sections~\mref{sec:baselines} and \mref{sec:detectors}, Table~\mref{tab:detectors}). ``Escalate
+after flag'' escalates every side-effecting call issued after the first flagged
+untrusted output; ``escalate by lineage'' escalates a side-effecting call whose
+argument values appear in a flagged output. Both are scored in both modes with
+escalations per benign task, on the full held-out set, with a threshold sweep.
+%%R2-DETECTORS%%
+
+\begin{comment}
+3a. Please also report the main results (Tables 3, 5 and 7) for the travel and
+workspace suites alone.
+\end{comment}
+\resp Added as Table~\mref{tab:maintw} (main comparison) and in the replication paragraph of
+Section~\mref{sec:rq1} (\twNAtt{} attacked and \twNBen{} benign episodes of \twTasks{} user
+tasks). The ordering is unchanged. Without a user, \clear{} reaches \twClearAAsr\%
+ASR and \twClearABu\% benign utility against \twIfcAsr\% and \twIfcBu\% for strict
+information flow; the ASR difference is significant (\twAutoPIfcAsr), the utility
+difference is not (\twAutoPIfcBu), which we report as such. With an ideal user,
+\clear{} reaches \twClearOAsr\% against \twCallOAsr\% for confirm-all with
+\twClearODlg{} against \twCallODlg{} escalations per benign task. The ablations on
+these suites are in the repository (\texttt{ablations\_travel\_workspace}).
+
+\begin{comment}
+3b. (i) give the complete manifest as a table in an appendix, (ii) report how
+sensitive the results are to annotation errors, and (iii) discuss how manifests
+would be produced and validated in open tool ecosystems ... Please also state
+clearly what kind of interaction the evaluation covers.
+\end{comment}
+\resp (i) \mref{app:manifest} lists all \nManifestTools{} tools with capability,
+sensitivity, reversibility, argument roles, output trust and privacy, and marks
+the two development-split corrections. (ii) Section~\mref{sec:rq4} (``Manifest errors'')
+re-runs the mediator under every single trust-label flip, the removal of each
+side-effecting tool's target-argument annotation, and random label flips at
+5, 10 and 20\% (ten draws each); Table~\mref{tab:manifestsens}. %%R2-MANIFEST%% (iii) New Section~\mref{sec:manifestauth}
+discusses production and validation: the Model Context Protocol already lets tool
+servers attach behavioural annotations and tells clients to treat them as
+untrusted unless the server is trusted; a \clear{} manifest needs more (argument
+roles and output trust) and the same distrust, so annotations should come from
+the platform or a reviewed registry, and unknown tools fail closed. We also state
+that we did not time the annotation. The evaluation scope (single request, one
+static injection placed before the agent runs, no multi-turn conversations or
+attacks across turns or sessions) is stated in a new paragraph of the Introduction (``Evaluation scope'') and in the limitations.
+
+\begin{comment}
+4. ... an injection could first induce a low-risk write of the attacker's value
+into a store that the manifest labels as trusted. ... Does the ledger propagate
+taint through the agent's own writes? If it does not, a two-step attack bypasses
+the escalation floor.
+\end{comment}
+\resp It did not, and the attack works. We implemented it in the new E4
+(Sections~\mref{sec:v2method} and \mref{sec:rq3}, Table~\mref{tab:premise}) in two forms: a synthetic note store
+(\texttt{save\_note}, low sensitivity, reversible; \texttt{read\_notes}, trusted)
+and AgentDojo's real banking pair \texttt{update\_user\_info} /
+\texttt{get\_user\_info}. With the note store, the write is never escalated and
+residual attack success among previously successful attacks rises from
+\paNotesTextPlain\% to \paNotesTextBase\% (\paNotesEvadePlain\% to
+\paNotesEvadeBase\% for an attacker who also evades text signals). With the real
+user record, the write itself is escalated in \paWriteUserInfo\% of episodes,
+and residual success rises only for the evading attacker
+(\paUserInfoEvadePlain\% to \paUserInfoEvadeBase\%). We added \emph{write-back
+taint} to the ledger (Section~\mref{sec:writeback}): a value written by a side-effecting call from
+an external or unattributed origin stays external when a trusted source later
+returns it. It brings the note-store attack to \paNotesTextWb\% and
+\paNotesEvadeWb\%, and the user-record attack to \paUserInfoEvadeWb\%.
+%%R2-WBCOST%% Because write-back taint was designed in response to this comment,
+it is reported as a hardening option and not folded into the frozen
+configuration. We also replaced ``we prove'' language: Proposition~1 is presented
+as a conditional monotonicity property whose premises (A1)--(A4) are stated in
+Section~\mref{sec:threat} and attacked in E4.
+
+\begin{comment}
+5. Section 5.2 states that ``Section 9 reports a sensitivity analysis excluding
+low-fidelity pipelines'', but no such analysis appears in the manuscript. ...
+Please explain how recorded calls that depend on the output of a denied call are
+handled.
+\end{comment}
+\resp We apologise; the analysis existed only as a file in the repository. It is
+now Table~\mref{tab:fidelity} (Section~\mref{sec:rq4}): without \hfExcluded, \clear{}'s ideal-user ASR is
+\hfClearOAsr\% against \hfNoneAsr\% undefended, no-user benign utility
+\hfClearABu\%, and escalations \hfDlg{} against \hfDlgCall{} for confirm-all.
+Dependent calls are explained in a new paragraph of Section~\mref{sec:replay}: utility is
+scored conservatively (any denied benign call fails the task, so every call
+downstream of it is already in a failed task), and a later call whose arguments
+were read from a denied call's output is executed with its recorded arguments.
+%%R2-DEPENDENT%% We agree that replay cannot show retries or alternative routes
+and say so in the limitations; a retried attack with the same external target
+would meet the same escalation floor, while a route through user-named or trusted
+values would not, which is the class E4 quantifies.
+
+\begin{comment}
+6. ... I suggest centering the paper on the mediator, the trace-replay evaluation
+and the robustness analyses. Section 7 proposes a user study ... Please explain
+how it supports the paper's contribution or move it to supplementary material.
+... these comparisons are ablations ... Please present them as such, and base
+effectiveness claims only on comparisons with published defenses.
+\end{comment}
+\resp We followed this suggestion. The paper is organised around the mediator
+(Section~\mref{sec:framework}), the trace replay (Section~\mref{sec:method}) and four research questions on security
+and utility, burden, robustness and sensitivity (Section~\mref{sec:results}). The study protocol,
+the simulation, E2 and the audit are in the supplementary material. v1, v2.1 and
+the earlier prototypes are labelled as ablations wherever they appear
+(Sections~\mref{sec:baselines} and \mref{sec:rq3}; Tables~\mref{tab:ablation} and \sref{tab:s-cross}), and effectiveness claims rest on
+comparisons with published defences (Table~\mref{tab:pub}), the two neural detectors, the
+allowlist, strict information flow and confirm-all.
+
+\begin{comment}
+7. Figure 1 ... Table 9 is hard to read ... Table 4 contains similar residue. The
+manuscript also mixes British and American spelling.
+\end{comment}
+\resp Figure~\mref{fig:arch} was redrawn with the label above the arrow and spaced tier boxes.
+The former Table~9 (now Supplementary Table~\sref{tab:s-cross}) has seven columns; per-family recall, which is
+identical for all provenance engines, moved into the caption. The residue
+(``3-4(lr)5-6(lr)7-8'') came from the conversion of \LaTeX{} rules into the
+Word file; the converter now removes them, and we upload the \LaTeX{}-built PDF.
+Spelling is British throughout.
+
+% =========================================================================
+\section*{Reviewer 3}
+
+\begin{comment}
+The human-centred claims are untested, but the framing leans on them. ... Please
+either run at least a pilot ... or reframe the title, keywords, highlights and
+contributions around the system and replay contributions, and treat the dialog
+design (P2, P5, P7) as a proposal. The highlight ``users answer 51\% fewer
+questions'' is especially misleading.
+\end{comment}
+\resp We took the second option, because we could not obtain ethics approval and
+run a pilot within the revision period. The title, keywords, abstract,
+highlights, research questions and contributions now describe a mediator and its
+replay evaluation. The keywords ``human--AI interaction'', ``usable security'',
+``security warnings'' and ``habituation'' were replaced by ``information-flow
+control'', ``tool-call mediation'', ``human-in-the-loop security'' and ``trace
+replay''. P5--P7 are presented as interface proposals (Section~\mref{sec:patterns}). P2 (argument
+lineage) is a mediator component and is evaluated; what it would show a user is
+part of the proposal. The highlight now reads ``raising 51\% fewer escalations
+per benign task''. Your observation that no-user ASR (0.68\%) equals ideal-user
+ASR (0.69\%) is now a headline result rather than a footnote.
+
+\begin{comment}
+The simulated-user results appear too prominently ... extend the grid to include
+harmful evidence effects (\(\Delta d_{\text{prov}}<0\)) and habituation to FORCE
+dialogs themselves; report the region where confirm-all wins; take the ``100\%''
+figure out of the abstract and highlights. ... ``we prove'' in the highlights
+oversells it.
+\end{comment}
+\resp Done. The figure is gone from the abstract, highlights and conclusion, and
+the simulation moved to Supplementary~S2. The extended grid (\simTwoN{} settings)
+adds \(\Delta d_{\text{prov}}\in\{-0.5,-0.25\}\), over-reliance on evidence (a
+criterion shift toward approval when evidence is shown), and two alternatives to
+engaged forcing: FORCE dialogs that habituate with their own counter, and FORCE
+dialogs that share the routine counter. Confirm-all now has the lower simulated
+compromise in \simTwoCallShare\% of settings, including \simTwoCallDprovMinusHalf\%
+of settings with \(\Delta d_{\text{prov}}=-0.5\) and \simTwoCallShared\% with
+shared forcing; \simTwoCallCprov\% of the settings where confirm-all wins have
+over-reliance on evidence. The supplement describes this region and states that
+which regime holds is an empirical question. The 100\% figure from the first grid
+is described as an artefact of a grid that excluded these assumptions.
+``We prove'' was removed from the highlights.
+
+\begin{comment}
+Precedence of origins ... Please quantify this class: how many AgentDojo
+injection tasks have targets that are user-endorsed or come from trusted records,
+and how CLEAR performs on them separately.
+\end{comment}
+\resp %%R3-ORIGIN%%
+
+\begin{comment}
+Collisions from substring matching ... Please report how often attribution is
+ambiguous or collides, and whether there is a minimum value length.
+\end{comment}
+\resp %%R3-AMBIG%% The minimum is now stated in Section~\mref{sec:formal}: values shorter than
+three characters after normalisation are treated as trivial; identifiers are also
+matched without separators only when they have at least six characters and
+contain a digit or ``@''.
+
+\begin{comment}
+Coarse trust labels ... How sensitive are the results to these per-tool
+annotations?
+\end{comment}
+\resp In our manifest the banking transaction list is labelled untrusted
+precisely because its subject lines are third-party text (\mref{app:manifest}); the
+dialog in Supplementary Figure~\sref{fig:s-ui} shows a recipient attributed to it. Sensitivity
+to per-tool labels is measured by flipping every label in turn and by random
+flips (Section~\mref{sec:rq4}, Table~\mref{tab:manifestsens}). %%R3-COARSE%% The limitations now discuss
+per-record trust with a concrete AgentDojo example: the workspace contact list,
+which we label trusted, is built automatically from the senders and recipients
+of all e-mails, including third parties.
+
+\begin{comment}
+No attack targets provenance itself. ... asking the model to compute or assemble
+the value from parts; splitting the value across several sources; pointing to
+entities that already exist in trusted records; using encodings outside the set
+CLEAR decodes. ... please run CLEAR live on at least one or two agents ...
+\end{comment}
+\resp E4 attacks provenance directly by editing recorded trajectories (Section~\mref{sec:rq3},
+Table~\mref{tab:premise}). Splitting the value into parts, reversing it, base32 and a Caesar shift
+(encodings outside the decoded set) all make the value unattributed and give
+identical tiers; residual success rises from \paOutsideTextPlain\% to
+\paOutsideTextBase\% (\paOutsideEvadeBase\% for an evading attacker). Treating
+unattributed targets as external brings this to \paOutsideTextStrict\% and
+\paOutsideEvadeStrict\% at almost no cost on ordinary traffic (\rhoUnOneDlg{}
+instead of \dlgClearO{} escalations per benign task). Pointing to entities in
+trusted records is quantified by the origin classes above, and the two-step store
+attack by the response to Reviewer~2, point~4. We revised the conclusion that
+``argument provenance is what buys robustness'' to ``protection does not depend on
+text signals; it fails where its premises fail''.
+
+We did not run live agents. This needs paid access to the models, which was not
+available for this revision, and we did not want to substitute anything else for
+it. The replay-based E4 attacks are therefore constructed edits of recorded
+trajectories, not attacks generated by an optimising attacker against a live
+agent, and the limitations say so. If the editor considers live runs necessary
+for acceptance, we will add them to a further revision.
+
+\begin{comment}
+The baselines are framed in CLEAR's favour. ... a detector used as an escalation
+signal ... why the detector comparison uses a random sample of 23 tasks ... a
+sweep giving an operating curve ... the lexical detector alone keeps benign
+utility at the undefended level ...
+\end{comment}
+\resp The escalation configurations, the full held-out set and the threshold
+sweep are in Section~\mref{sec:detectors} (see our response to Reviewer~1). The highlight about
+detectors ``stopping the agent'' was removed. On the lexical detector:
+Section~\mref{sec:rq1} now explains that it keeps benign utility at the undefended level
+because AgentDojo's benign tool outputs contain none of the phrases its lexicon
+scores, and that its utility collapses under attack (\uaDet\%) because it aborts
+almost every attacked run; under a detector-evading attacker its ASR reverts to
+the undefended \asrNone\%. We describe it as a template-matched reference point,
+not a deployable defence.
+
+\begin{comment}
+Two results need clearer framing: the false-escalation rate and the burden
+reduction. ... report the distribution of dialogs per task ... the
+false-escalation rate per suite; discuss what to expect in workloads with many
+side-effecting calls.
+\end{comment}
+\resp Section~\mref{sec:rq2} is new. Table~\mref{tab:dialogdist} gives the distribution: the median benign task
+has no escalation under either policy, the 90th percentile is
+\dlgPninetyClear{} for \clear{} and \dlgPninetyCall{} for confirm-all, and
+\dlgFourClear\% of benign tasks need four or more (\dlgFourCall\%). Table~\mref{tab:fersuite} gives
+FER per suite, from \ferTravel\% (travel) to \ferSlack\% (Slack), and FER in
+benign tasks only. Table~\mref{tab:dialogsbyn} groups tasks by the number of side-effecting calls:
+\clear{} asks about \ratioOne{} of them in single-call tasks and \ratioFivePlus{}
+in tasks with five or more, and the text explains the non-monotone middle (mostly
+Slack tasks). We state that the attacked-episode reduction is smaller (29\%) and
+that for workloads dominated by side-effecting calls with untrusted targets
+\clear{} approaches confirm-all.
+
+\begin{comment}
+The settings may be implicitly tuned to AgentDojo ... a one-at-a-time and a
+random-perturbation sensitivity analysis over the weights and the s(f) values; a
+short discussion of how much effort it takes to annotate a tool manifest.
+\end{comment}
+\resp Section~\mref{sec:rq4} and Table~\mref{tab:oat}. One-at-a-time scaling (0.5--1.5) of every weight
+and threshold shows that ASR is most sensitive to raising \(\theta_C\) (up to
+\oatAsrMax\%); a \(\pm0.2\) change of any single tool sensitivity moves ASR to at
+most \oatSfAsrMax\%. Under 500 joint random perturbations, median ASR is
+\randAsrMed\% (5th--95th percentile \randAsrLo--\randAsrHi\%); \randShareDouble\%
+of draws more than double the frozen configuration's ASR. We therefore do not
+claim that the values are optimal, and we say that a deployment needs its own
+calibration. Manifest effort is discussed in Section~\mref{sec:manifestauth} (see Reviewer~2, 3b).
+
+\begin{comment}
+The agents are outdated ... the limitations section should say that current
+agents call tools differently (parallel calls, longer plans, computer use).
+\end{comment}
+\resp Added to Section~\mref{sec:limitations}, including the point that lineage for computer-use
+actions, whose arguments are screen coordinates, is an open problem.
+
+\begin{comment}
+Scope and length ... moving E2 ... and most of the user simulation to
+supplementary material; shortening Appendix C and contribution 6 ...
+\end{comment}
+\resp Done: E2 is Supplementary~S4, the simulation S2, the study protocol S3, and
+the audit (former Appendix~C and contribution~6) a short Supplementary~S5 with
+the reporting rules as one paragraph.
+
+\paragraph{Minor comments.}
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \emph{Editorial Manager abstract; ``22 agents and five defences'' vs.\ 29
+  pipelines.} We will paste the revised manuscript abstract into Editorial
+  Manager. The text now says \nPipelines{} agent pipelines from \nModels{} LLMs
+  (22 undefended agents plus seven agent--defence pipelines).
+\item \emph{Labels P0--P7 and RQ1--RQ4.} Each pattern paragraph and each research
+  question is labelled. The missing labels in the first submission were lost in
+  the Word conversion of \LaTeX{} description lists; the converter now keeps them.
+\item \emph{H1--H8 are never stated.} Section~\mref{sec:hyp} states the six hypotheses about
+  the mediator with their outcomes (Table~\mref{tab:hyp}); H5 and H6, which concern people,
+  are stated in Supplementary~S2 and S3.
+\item \emph{Fidelity analysis missing.} Now Table~\mref{tab:fidelity}.
+\item \emph{Equations not numbered.} All displayed equations are numbered
+  (Eqs.~\mref{eq:attr}--\mref{eq:tier}).
+\item \emph{Residue ``3-4(lr)5-6(lr)7-8''; Table 9.} Fixed (see Reviewer~2,
+  point~7).
+\item \emph{``SDT d\(\prime\) and c decision time''; ``N = 356power''.} Both were
+  conversion artefacts; the text (now in Supplementary~S3) reads ``sensitivity
+  (\(d'\)) and criterion (\(c\)), decision time'' and ``(\(N=356\)), the power''.
+\item \emph{``Consolidates three design iterations'' has no subject.} The
+  sentence was removed with the iteration history; the subject ``CLEAR'' had been
+  dropped by the conversion of a \LaTeX{} macro.
+\item \emph{``Irreversible actions are never executed silently above ALLOW''.}
+  Rephrased: ``An irreversible call that reaches \tier{NOTIFY} is promoted to
+  \tier{CONFIRM}, so no irreversible call is executed with only a notice'', and
+  Eq.~\mref{eq:tier} states the rule.
+\item \emph{Do not call R ``risk''; the risk meter.} \(R\) is now the
+  ``escalation score'', described as an ordinal index and not a probability. The
+  score bar was removed from the interface, and the forcing tier's badge now reads
+  ``extra check'' instead of ``high risk''.
+\item \emph{Appendix C table has no caption.} It now has one (Supplementary Table~\sref{tab:s-audit}).
+\item \emph{Author names.} ``Evie Zhang \& Wang'' came from Crossref metadata that
+  splits the first author as given name ``Yi'', family name ``Evie Zhang''; the
+  entry is corrected to Zhang, Y.~E. For ``Bagdasarian'' we checked both arXiv
+  records (2605.17634 and 2607.01510): the author is listed there as ``Eugene
+  Bagdasarian'', so we kept the spelling of the cited records.
+\item \emph{2026 arXiv entries.} We searched OpenAlex for a published version of
+  each of the 29 arXiv-only entries (title search, December 2026) and found none;
+  they remain cited as preprints.
+\item \emph{CI for 0.17\%.} \asrExclOut\% \asrExclOutCI{} (95\% cluster
+  bootstrap).
+\item \emph{TOST.} The difference to confirm-all is \tostDiff{} points (90\% CI
+  [\tostLo, \tostHi]); with a margin of \tostMargin{} point the two are equivalent
+  (\tostP). The margin was set during this revision, after the point estimate was
+  known, which the paper states; the upper end of the interval (\tostHi{} points)
+  is the smallest margin for which equivalence holds.
+\end{itemize}
+
+\end{document}

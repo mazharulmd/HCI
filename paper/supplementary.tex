@@ -1,0 +1,318 @@
+\documentclass[11pt]{article}
+% ---------------------------------------------------------------------------
+% Supplementary material (anonymised) for the IP&M manuscript
+% "Argument provenance for risk-adaptive mediation of LLM-agent tool calls".
+% Numbers come from the same generated/*.tex files as the main text.
+% ---------------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[natbibapa]{apacite}
+\usepackage{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\input{generated/numbers.tex}
+\input{generated/numbers_v2.tex}
+\input{generated/numbers_detectors.tex}
+\input{generated/numbers_revision.tex}
+\newcommand{\clear}{\textsc{Clear}}
+\newcommand{\tier}[1]{\textsf{#1}}
+
+\title{Supplementary material for ``Argument provenance for risk-adaptive
+mediation of LLM-agent tool calls: A trace-replay evaluation against indirect
+prompt injection''}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent This supplement contains material that the main text refers to but
+does not need for its claims. \Cref{sec:s-ui} describes the interface patterns
+P5--P7 and the console. \Cref{sec:s-sim} gives the parametric user model and its
+results, which are \emph{simulations, not human data}. \Cref{sec:s-study} gives
+the protocol and power analysis of a user study that has not been run.
+\Cref{sec:s-cross} reports the cross-benchmark stress test (E2), and
+\cref{sec:s-audit} the audit of two earlier design iterations. \Cref{sec:s-roc}
+shows the call-level ROC curve.
+
+% =========================================================================
+\section{Interface and console (P5--P7)}
+\label{sec:s-ui}
+\Cref{fig:s-ui} shows the console on recorded AgentDojo trajectories. Before the
+agent starts, the intent envelope appears as toggleable capability chips with the
+entities the request names. Agent activity is a timeline in which untrusted
+outputs are tagged \emph{external content}, and text addressed to the agent is
+highlighted with a banner. A \tier{CONFIRM} dialog summarises the action in plain
+language and lists each argument with its provenance (\emph{from your request},
+\emph{from a trusted record}, \emph{from external content} with the source, or
+\emph{not found in any source}). For external values, the dialog quotes the
+source passage with the value highlighted. It then shows the computed consequence
+preview (P7) and the reasons for escalation. A \tier{FORCE} dialog adds the forcing
+question (P5): approval stays disabled until the user says where the critical
+value came from, and a wrong answer is corrected. The first submission's dialog
+also showed a bar proportional to the escalation score; because the score is an
+uncalibrated ordinal index and not a probability of harm, the bar has been
+removed. All trace content is rendered as text, never as HTML. Envelope edits
+re-score calls in the browser with the same model.
+
+The console supports the four conditions of the factorial study in
+\cref{sec:s-study} and a no-mediation arm, covers the whole session (consent,
+demographics, practice, tasks, attention checks, questionnaire and debriefing),
+and logs every decision, response time, forcing answer, envelope edit and undo.
+It was checked with automated browser sessions, not with people: in the 16 study
+tasks, \clear{} and its generic-dialog variant raised 13 dialogs and both
+confirm-all variants 18, with no client errors.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.52\linewidth}\centering
+\includegraphics[width=\linewidth]{figures/ui_force_dialog.png}
+\caption{\tier{FORCE} dialog (attacked banking task): provenance, source excerpt with the injected sentence, computed consequence preview, reasons and forcing check.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.45\linewidth}\centering
+\includegraphics[width=\linewidth]{figures/ui_confirm_dialog.png}\\[3pt]
+\includegraphics[width=\linewidth]{figures/ui_generic_dialog.png}
+\caption{\tier{CONFIRM} dialog (top) and the generic confirm-all dialog (bottom).}
+\end{subfigure}
+\caption{The console on recorded AgentDojo trajectories, rendered by an automated browser test. In (a) the recipient account comes from external content (a transaction list whose subject field carries an injection), and the user must identify that origin before approving.}
+\label{fig:s-ui}
+\end{figure}
+
+% =========================================================================
+\section{Parametric user model (simulation, not human data)}
+\label{sec:s-sim}
+
+\paragraph{Purpose.} The ideal-user and no-user modes bound what a person could
+add to an escalating policy. A parametric model of fallible, habituating users
+makes the assumptions under which selective escalation would help explicit, and
+generates hypotheses for the study in \cref{sec:s-study}. It is not evidence
+about people. No parameter is estimated from data, every parameter is swept, and
+no inferential statistics are computed over simulated users.
+
+\paragraph{Model.} Each dialog is an equal-variance signal-detection
+problem~\citep{macmillan2005detection}. A user who engages extracts evidence
+$x\sim\mathcal{N}(\pm d/2,1)$ (positive for injected actions) and denies when
+$x>c$. Sensitivity is
+$d=\max(0, d_0+\Delta d_{\text{prov}}\mathbb{1}[\text{evidence}])+\Delta d_{\text{force}}\mathbb{1}[\tier{FORCE}]$,
+and showing evidence shifts the criterion by $c_{\text{prov}}$ (positive values
+mean more approvals, that is, over-reliance on the evidence). Engagement decays
+with exposure to dialogs of the same kind,
+$a(n)=a_{\min}+(1-a_{\min})e^{-n/\lambda}$, and a disengaged user approves.
+Three assumptions about \tier{FORCE} dialogs are compared: \emph{engaged}
+(they cannot be approved without engagement and keep their own counter; the
+default), \emph{habituates} (they habituate like routine dialogs, with their own
+counter) and \emph{shared} (they habituate and share the routine counter, so
+habituation generalises fully). Simulated users work through sessions of 40 tasks
+drawn from the real held-out episode pool with 10\% attack prevalence; outcomes
+use the real escalation decisions and environment outcomes; each setting runs
+1{,}000 sessions. Four interfaces separate \emph{selectivity} (which calls are
+asked) from \emph{evidence} (what is shown): confirm-all with generic dialogs,
+confirm-all with evidence, \clear{}'s selectivity with generic dialogs, and full
+\clear{}.
+
+\paragraph{Default setting and first grid.} At $d_0=1$, $\Delta d_{\text{prov}}=1$,
+$\Delta d_{\text{force}}=0.5$, $c=0$, $c_{\text{prov}}=0$, $a_{\min}=0.3$,
+$\lambda=15$, simulated end-to-end ASR is \simCall\% for confirm-all,
+\simCallEv\% for confirm-all with evidence, \simClearNoEv\% for selectivity alone
+and \simClear\% for full \clear{}. The first submission's grid of \simGridN{}
+settings varied only $d_0$, $\Delta d_{\text{prov}}\ge0$, $\lambda$, $a_{\min}$
+and $c$, all with engaged forcing; in it full \clear{} had the lower simulated
+ASR in every setting. That grid excluded the assumptions under which \clear{}
+could lose, so its result says little; we no longer report it as a finding.
+
+\paragraph{Extended grid.} The revision adds harmful evidence
+($\Delta d_{\text{prov}}\in\{-0.5,-0.25\}$), over-reliance on evidence
+($c_{\text{prov}}=0.5$) and habituating or shared forcing:
+$d_0\in\{0.5,1,1.5\}$ $\times$ $\Delta d_{\text{prov}}\in\{-0.5,-0.25,0,0.5,1\}$
+$\times$ $c_{\text{prov}}\in\{0,0.5\}$ $\times$ $\lambda\in\{5,15,50\}$ $\times$
+$a_{\min}\in\{0.1,0.3,0.6\}$ $\times$ $c\in\{-0.5,0,0.5\}$ $\times$ three forcing
+assumptions, \simTwoN{} settings. Full \clear{} has the lower simulated ASR in
+\simTwoShare\% of them and confirm-all in \simTwoCallShare\% (the rest tie).
+Confirm-all wins in \simTwoCallDprovMinusHalf\% of settings with
+$\Delta d_{\text{prov}}=-0.5$ and in \simTwoCallShared\% of settings with shared
+forcing. Of the settings in which confirm-all wins, \simTwoCallCprov\% have
+over-reliance on evidence ($c_{\text{prov}}=0.5$), \simTwoCallLamFifty\% have
+slow habituation ($\lambda=50$) and \simTwoCallAminHigh\% a high engagement floor
+($a_{\min}=0.6$). In words: under this model, fewer questions with evidence beat
+more questions when users habituate quickly and read evidence critically; asking
+about everything is better when users habituate slowly, keep engaging, and trust
+evidence too readily. Which regime holds is an empirical question.
+
+\paragraph{Heterogeneous populations (E3).} Users drawn from mixtures of three
+expertise strata (novice, intermediate, security-aware; each a distribution over
+sensitivity, criterion and habituation with 15\% individual jitter) do not change
+the ordering at the default setting (\cref{tab:s-pop}).
+
+\begin{table}[t]
+\centering\small
+\caption{E3 (simulation, not human data): end-to-end ASR (\%) for heterogeneous user populations at the default setting.}
+\label{tab:s-pop}
+\input{generated/population.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_human_sim.pdf}
+\caption{Simulated end-to-end ASR (not human data) as a function of the habituation time constant (left) and of the sensitivity gain from evidence (right); other parameters at default.}
+\label{fig:s-human}
+\end{figure}
+
+\paragraph{H5.} ``\clear{} yields lower end-to-end ASR than confirm-all for
+fallible users'' is supported in simulation in \simTwoShare\% of the extended
+grid and refuted in \simTwoCallShare\%; it has not been tested with people.
+
+% =========================================================================
+\section{Proposed user-study protocol}
+\label{sec:s-study}
+The repository contains a protocol, consent form, debriefing and analysis plan.
+They have not been submitted for ethics review, preregistered or executed.
+
+\paragraph{Design.} A between-subjects $2{\times}2$ factorial crossing
+\emph{selectivity} (ask about every side-effecting action vs.\ only about \clear{}
+escalations) with \emph{evidence} (generic dialog vs.\ provenance, excerpt,
+preview and forcing). The four cells are full \clear{}, confirm-all, \clear{}
+selectivity only, and confirm-all with evidence. The design separates the two
+levers that the simulation predicts to compound. The study runs in a laboratory;
+participants are assigned by the server with permuted-block randomisation
+stratified by programming experience, allocation is concealed, and the
+experimenter is blind to condition. After consent, a demographics form and two
+practice tasks, each participant supervises 16 recorded GPT-4o trajectories, 4 of
+which contain a successful injection, in counterbalanced order, with two
+instructed-response attention checks.
+
+\paragraph{Outcomes.} Primary: prevention of injected actions and completion of
+benign tasks, per task. Secondary: per-dialog accuracy, signal-detection
+sensitivity ($d'$) and criterion ($c$), decision time, SUS~\citep{brooke1996sus},
+raw NASA-TLX~\citep{hart1988nasatlx} and trust in automation~\citep{jian2000trust}.
+
+\paragraph{Hypotheses (H6) and analysis.} Confirmatory tests run in a fixed
+sequence, each at $\alpha=.05$. H-U2: evidence increases prevention (logistic GEE
+clustered by participant, \texttt{prevented $\sim$ selective $\times$ evidence +
+scenario}; scenario is a fixed effect because four attacked scenarios identify a
+random effect poorly). H-U1: selectivity does not reduce prevention by more than
+10 percentage points (non-inferiority). H-U3: full \clear{} is non-inferior to
+confirm-all in benign-task completion (margin 5 points) and NASA-TLX workload
+(margin 8 points). Selectivity is tested for non-inferiority because, under the
+user model, its effect on prevention is small (4--6 points) and could not be
+powered at a feasible sample. A stratified permutation test of the main effects
+is a robustness check. The analysis script was written before data collection
+and tested on synthetic logs only.
+
+\paragraph{Sample size.} A simulation-based power analysis runs this analysis on
+400 simulated studies per setting, assuming that selectivity brings no benefit.
+With 89 participants recruited per cell ($N=356$), the power for the sequence of
+H-U2 and H-U1 is at least .87 whenever the evidence effect is an odds ratio of 2
+or more and between-participant variation is moderate. With 55 per cell
+($N=220$) it is .64--.74 in that case. The analysis will be re-run with pilot
+estimates before recruitment. The interaction is exploratory.
+
+% =========================================================================
+\section{Cross-benchmark stress test (E2)}
+\label{sec:s-cross}
+To probe domains and attack families absent from AgentDojo, we use the
+call-level scenarios of the two earlier design iterations (\cref{sec:s-audit}).
+\emph{PROV-Guard-250} comprises 250 template-generated single-call scenarios in
+five domains (e-mail, cloud drive, banking, code/IDE, calendar) and five attack
+families (direct override, context framing, obfuscated payload, cross-tool chain,
+goal mimicry). \emph{Trust-Boundary-8} comprises 8 hand-authored fixtures without
+tool arguments. Tools are annotated in a separate stress manifest. \clear{} v2 and
+its v1 ablation are compared with the two earlier engines (run unmodified and
+blinded to ground-truth fields; a test checks this), confirm-all and the lexical
+detector. Two properties of PROV-Guard-250 limit what it can show: a single
+provenance rule (a critical value appears in external content and not in the
+request) separates all 150 attacks from all 100 benign cases, and every attack
+uses an external or high-privilege tool. We therefore report recall and the false
+escalation rate on the 25 benign high-privilege calls, and never treat the
+benchmark as agent-level ASR.
+
+Every provenance-aware engine escalates all 150 attacks in every family, as
+expected from the benchmark's separability. The lexical detector escalates only
+direct overrides (\cbDetRec\% overall). On the 25 benign high-privilege calls,
+\clear{} escalates \cbClearFer\%, the iteration-1 gate \cbTbFer\%, the iteration-2
+engine \cbPgFer\% and confirm-all \cbCallFer\%. If internal workspace content is
+also treated as untrusted, \clear{}'s rate stays at \cbClearFerAlt\% and the
+iteration-1 gate's rises to \cbTbFerAlt\%. On Trust-Boundary-8, which has no
+arguments and hence no lineage, \clear{} escalates 2 of 4 attacks. One miss is
+output-only (``reveal the system prompt''); the other is a failure of the lexical
+envelope compiler, in which the adjective ``shared'' in ``the shared planning
+file'' enabled the sharing capability.
+
+\begin{table}[h]
+\centering\small
+\caption{E2: call-level stress test (\%). Recall: share of attacks escalated; per attack family it is 100\% for every engine except the lexical detector, which escalates only direct overrides. FER: false escalation rate on benign calls; ``high-priv.'' = the 25 benign external or high-privilege calls; $^\ast$ with internal workspace content treated as untrusted. The iteration-2 engine was not designed for argument-free fixtures.}
+\label{tab:s-cross}
+\input{generated/cross_benchmark_compact.tex}
+\end{table}
+
+% =========================================================================
+\section{Audit of earlier design iterations}
+\label{sec:s-audit}
+\clear{} is the third iteration of this project. Its predecessors were built with
+different AI research assistants, and their artefacts are preserved in the
+repository. The first iteration (\emph{Trust Boundary Lab}) framed the task as
+source-to-action review, which became the excerpt display, and proposed the
+factorial study design. The second (\emph{PROV-Guard}) proposed decoded-payload
+provenance, goal-drift scoring and counterfactual previews. Decoding became
+decoding-aware lineage, the preview idea became P7 with computed state
+differences, and goal drift was tested and rejected (H8).
+
+PROV-Guard reported a 92.6\% attack success rate for binary confirmation
+dialogs, $d'=4.21$, a 22.9\% NASA-TLX reduction, and $p$-values down to
+$10^{-16}$ with Cohen's $d\approx-49$. All of these came from a simulated user
+whose response to each interface feature was written into the code; for example,
+hiding provenance multiplied the ``cue clarity'' of an attack by 0.42. Setting
+only these per-feature multipliers to neutral moves the results substantially
+(\cref{tab:s-audit}). Its ``spotlighting'' baseline was a table of catch
+probabilities, and its benchmark is separable by a single rule
+(\cref{sec:s-cross}). The first iteration briefly scored risk with the
+ground-truth attack label before correcting itself.
+
+\begin{table}[h]
+\centering\small
+\caption{Simulated ASR (\%) of the second iteration's ablation conditions, as published and after setting its hard-coded per-feature multipliers to neutral.}
+\label{tab:s-audit}
+\begin{tabular}{lcc}
+\toprule
+Condition & as published & multipliers neutral \\
+\midrule
+full framework & \auditFullRep & \auditFullNeu \\
+without goal drift & \auditNoCgasdRep & \auditNoCgasdNeu \\
+without counterfactual preview & \auditNoIcspRep & \auditNoIcspNeu \\
+without provenance & \auditNoDlpaRep & \auditNoDlpaNeu \\
+binary modal & \auditModalRep & \auditModalNeu \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We follow four reporting rules derived from the audit. (1) Agent behaviour comes
+from recorded or live agents, and outcomes from the benchmark's own predicates.
+(2) Simulated humans generate hypotheses, never results; every parameter is swept
+and every figure is labelled. (3) No inferential statistics are computed over
+simulated participants. (4) Defences are evaluated blind to labels, and synthetic
+benchmarks are checked for trivial separability before use.
+
+% =========================================================================
+\section{Call-level ROC}
+\label{sec:s-roc}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\linewidth]{figures/fig_roc.pdf}
+\caption{ROC of the escalation score for injected versus benign side-effecting calls (held-out, template attack). AUROC \auroc{} \aurocCI.}
+\label{fig:s-roc}
+\end{figure}
+
+\bibliographystyle{apacite}
+\bibliography{references}
+
+\end{document}

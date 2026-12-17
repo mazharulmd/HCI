@@ -1,7 +1,7 @@
 Highlights
 
-- CLEAR decides when an AI agent must ask its user by tracing each argument of a proposed tool call back to the information source it came from.
-- A proved escalation floor ensures that attacker-written text cannot lower the review level of an action whose target comes from untrusted content.
-- On 24,648 recorded trajectories of 22 LLM agents, attack success falls from 16.5% to 0.69% while users answer 51% fewer questions than with confirm-all.
-- Current neural detectors reach similar attack success only by stopping the agent, cutting benign task utility from 46.5% to about 13%; CLEAR keeps 46.5%.
-- Protection survives attackers who evade text detection or encode target values, because the source of a value cannot be rephrased away by the attacker.
+- CLEAR traces every argument of an LLM agent's proposed tool call to its source and escalates calls by provenance, harm and reversibility.
+- On 14,865 held-out attacked AgentDojo episodes, CLEAR without any user cuts attack success from 16.5% to 0.68% at 35.2% benign utility.
+- Without a user, CLEAR has lower attack success and higher benign utility than a strict information-flow policy (2.60% and 31.8%).
+- With an ideal user, CLEAR matches confirm-all protection within one percentage point while raising 51% fewer escalations per benign task.
+- Attacks on its premises, such as laundering through agent-writable trusted stores, raise residual success; write-back taint restores protection.
