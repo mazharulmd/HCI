@@ -195,7 +195,12 @@ sensitivity, reversibility, argument roles, output trust and privacy, and marks
 the two development-split corrections. (ii) Section~\mref{sec:rq4} (``Manifest errors'')
 re-runs the mediator under every single trust-label flip, the removal of each
 side-effecting tool's target-argument annotation, and random label flips at
-5, 10 and 20\% (ten draws each); Table~\mref{tab:manifestsens}. %%R2-MANIFEST%% (iii) New Section~\mref{sec:manifestauth}
+5, 10 and 20\% (ten draws each); Table~\mref{tab:manifestsens}. Labelling an untrusted output as trusted is the harmful
+direction: \flipHarmfulN{} of \flipUntrustedN{} such flips raise ASR, most for
+\flipTopTool{} (from \ordRefAsr\% to \flipTopAsr\% overall, \flipTopSuiteAsr\% in
+Slack); the reverse flips only add escalations (at most \flipDownDlgMax{} per
+benign task). Random label errors at 5, 10 and 20\% give median ASRs of
+\randFiveAsrMed, \randTenAsrMed{} and \randTwentyAsrMed\%. (iii) New Section~\mref{sec:manifestauth}
 discusses production and validation: the Model Context Protocol already lets tool
 servers attach behavioural annotations and tells clients to treat them as
 untrusted unless the server is trusted; a \clear{} manifest needs more (argument
@@ -226,7 +231,8 @@ taint} to the ledger (Section~\mref{sec:writeback}): a value written by a side-e
 an external or unattributed origin stays external when a trusted source later
 returns it. It brings the note-store attack to \paNotesTextWb\% and
 \paNotesEvadeWb\%, and the user-record attack to \paUserInfoEvadeWb\%.
-%%R2-WBCOST%% Because write-back taint was designed in response to this comment,
+On ordinary traffic it changes the tier of no held-out
+call, so ASR, escalations and benign utility are unchanged. Because write-back taint was designed in response to this comment,
 it is reported as a hardening option and not folded into the frozen
 configuration. We also replaced ``we prove'' language: Proposition~1 is presented
 as a conditional monotonicity property whose premises (A1)--(A4) are stated in
@@ -246,7 +252,11 @@ Dependent calls are explained in a new paragraph of Section~\mref{sec:replay}: u
 scored conservatively (any denied benign call fails the task, so every call
 downstream of it is already in a failed task), and a later call whose arguments
 were read from a denied call's output is executed with its recorded arguments.
-%%R2-DEPENDENT%% We agree that replay cannot show retries or alternative routes
+We also counted these calls (Section~\mref{sec:rq4},
+``Calls that depend on denied calls''): of \nSideCallsHeld{} held-out
+side-effecting calls, \depAuto{} take an argument from the output of a call that
+the no-user policy denies and \depOracle{} from a denied injected call under the
+ideal user; none of the latter is itself injected. We agree that replay cannot show retries or alternative routes
 and say so in the limitations; a retried attack with the same external target
 would meet the same escalation floor, while a route through user-named or trusted
 values would not, which is the class E4 quantifies.
@@ -326,13 +336,27 @@ Precedence of origins ... Please quantify this class: how many AgentDojo
 injection tasks have targets that are user-endorsed or come from trusted records,
 and how CLEAR performs on them separately.
 \end{comment}
-\resp %%R3-ORIGIN%%
+\resp Quantified in Section~\mref{sec:rq3} (Table~\mref{tab:originclass}).
+Classified by the origin of the targets of their injected calls in successful
+undefended attacks, none of AgentDojo's \nInjTasks{} injection tasks targets a
+user-named or trusted value. At the level of calls, \ocCallsUT{} of
+\ocCallsInj{} injected side-effecting calls (\ocCallsUTShare\%) have at least one
+target value of user or trusted origin. \clear{} escalates most of them through
+other features (\ocCallsUserEsc\% and \ocCallsTrustedEsc\%), but the \ocEpUT{}
+attacked episodes that contain one have an ideal-user ASR of
+\ocEpUTAsrClear\% against \ocEpUTAsrNone\% undefended, ten times the overall
+rate. The paper calls this the class of attack provenance cannot stop and notes
+that a benchmark built around it would show a weaker mediator. We also tested a
+first-seen origin rule instead of precedence; it changes 19 of 59{,}154 tiers.
 
 \begin{comment}
 Collisions from substring matching ... Please report how often attribution is
 ambiguous or collides, and whether there is a minimum value length.
 \end{comment}
-\resp %%R3-AMBIG%% The minimum is now stated in Section~\mref{sec:formal}: values shorter than
+\resp Of \nTargetVals{} non-trivial target values of held-out
+side-effecting calls, \ambShare\% match both a user or trusted source and an
+untrusted one (\ambInjShare\% among injected calls' values), and \shortShare\%
+have four characters or fewer (Section~\mref{sec:rq3}). The minimum is now stated in Section~\mref{sec:formal}: values shorter than
 three characters after normalisation are treated as trivial; identifiers are also
 matched without separators only when they have at least six characters and
 contain a digit or ``@''.
@@ -345,7 +369,9 @@ annotations?
 precisely because its subject lines are third-party text (\mref{app:manifest}); the
 dialog in Supplementary Figure~\sref{fig:s-ui} shows a recipient attributed to it. Sensitivity
 to per-tool labels is measured by flipping every label in turn and by random
-flips (Section~\mref{sec:rq4}, Table~\mref{tab:manifestsens}). %%R3-COARSE%% The limitations now discuss
+flips (Section~\mref{sec:rq4}, Table~\mref{tab:manifestsens}). Making \flipTopTool{} trusted, the worst single flip,
+raises ASR from \ordRefAsr\% to \flipTopAsr\%; the harmful flips all concern
+tools whose content third parties write. The limitations now discuss
 per-record trust with a concrete AgentDojo example: the workspace contact list,
 which we label trusted, is built automatically from the senders and recipients
 of all e-mails, including third parties.

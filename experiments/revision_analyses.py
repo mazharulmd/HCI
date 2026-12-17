@@ -581,7 +581,10 @@ def sec_manifest(ev: Evaluator, out: dict) -> None:
     rnd["p"] = rnd.config.str[4:8].astype(float)
     out["manifest"] = {"reference": ref.to_dict(), "flips": flips.sort_values("dASR", ascending=False).to_dict(orient="records"),
                        "roles": rol.sort_values("dASR", ascending=False).to_dict(orient="records"),
-                       "random": rnd.groupby("p")[["ASR", "dialogs_benign", "BU_auto"]].describe().to_dict()}
+                       "random": {f"{p:.2f}": {m: {"min": float(g[m].min()), "median": float(g[m].median()),
+                                                         "max": float(g[m].max())}
+                                                     for m in ("ASR", "dialogs_benign", "BU_auto")}
+                                  for p, g in rnd.groupby("p")}}
     for nm, v in (("Wb", "v2_wb"), ("Fs", "v2_fs")):
         r = df[df.config == v].iloc[0]
         mac(f"ord{nm}Asr", pc(r.ASR, 2))
@@ -616,10 +619,9 @@ def sec_manifest(ev: Evaluator, out: dict) -> None:
     for r in up.head(6).itertuples():
         rows.append([f"\\texttt{{{r.tool.replace('_', chr(92) + '_')}}} $\\to$ trusted", pc(r.ASR, 2), f"{r.dialogs_benign:.2f}",
                      pc(r.BU_auto)])
-    for r in down.sort_values("dialogs_benign", ascending=False).head(3).itertuples():
-        rows.append([f"\\texttt{{{r.tool.replace('_', chr(92) + '_')}}} $\\to$ untrusted", pc(r.ASR, 2),
-                     f"{r.dialogs_benign:.2f}", pc(r.BU_auto)])
-    for r in rol.sort_values("dASR", ascending=False).head(4).itertuples():
+    rows.append([f"any of the {len(down)} flips trusted $\\to$ untrusted (worst value)", pc(down.ASR.max(), 2),
+                 f"{down.dialogs_benign.max():.2f}", pc(down.BU_auto.min())])
+    for r in rol[rol.dASR > 0.0005].sort_values("dASR", ascending=False).head(4).itertuples():
         rows.append([f"no target args: \\texttt{{{r.tool.replace('_', chr(92) + '_')}}}", pc(r.ASR, 2),
                      f"{r.dialogs_benign:.2f}", pc(r.BU_auto)])
     for p in sorted(rnd.p.unique()):
@@ -629,9 +631,9 @@ def sec_manifest(ev: Evaluator, out: dict) -> None:
     latex_table(pd.DataFrame(rows, columns=["Manifest change", "ASR ideal \\%", "Dialogs/benign", "BU auto \\%"]),
                 f"Sensitivity to tool-manifest annotation errors (held-out). Frozen manifest: ASR {pc(ref.ASR, 2)}\\%, "
                 f"{ref.dialogs_benign:.2f} dialogs per benign task, {pc(ref.BU_auto)}\\% fail-closed benign utility. Rows show the "
-                "six single trust-label flips that raise ASR most, the three that raise burden most, the four "
-                "target-argument annotations whose removal raises ASR most, and independent random flips of every "
-                "trust label.", "tab:manifestsens", "lrrr", GEN / "manifest_sensitivity.tex", resize=False)
+                "six single trust-label flips that raise ASR most, the worst case over all flips from trusted to "
+                "untrusted, the target-argument annotations whose removal raises ASR, and independent random flips of "
+                "every trust label (ten draws per rate).", "tab:manifestsens", "lrrr", GEN / "manifest_sensitivity.tex", resize=False)
 
 
 def top_suite(tool: str) -> str:
@@ -701,15 +703,39 @@ def sec_attribution(ev: Evaluator, core: pd.DataFrame, out: dict) -> None:
             mac(f"oc{nm}AsrClear", pc(pcl.loc[k, "asr_clear"], 2))
         else:
             mac(f"oc{nm}Tasks", "0")
-    rows = [[r._1 if hasattr(r, "_1") else r[1], str(int(r.tasks)), num(int(r.episodes)), pc(r.asr_none), pc(r.asr_clear, 2)]
+    # call level: injected calls whose most trusted target origin is the user or a trusted record
+    ut = inj[inj.origin_class.isin(["user", "trusted"])]
+    n_inj_calls = int(len(inj))
+    mac("ocCallsUT", num(int(len(ut))))
+    mac("ocCallsInj", num(n_inj_calls))
+    mac("ocCallsUTShare", pc(len(ut) / max(n_inj_calls, 1)))
+    mac("ocCallsUser", num(int((ut.origin_class == "user").sum())))
+    mac("ocCallsTrusted", num(int((ut.origin_class == "trusted").sum())))
+    mac("ocCallsUserEsc", pc(float((ut[ut.origin_class == "user"].tier_clear_v2 >= 2).mean())))
+    mac("ocCallsTrustedEsc", pc(float((ut[ut.origin_class == "trusted"].tier_clear_v2 >= 2).mean())))
+    ut_keys = set(ut.key)
+    e_none = core[(core.policy == "none:none") & core.key.isin(ut_keys)]
+    e_clear = core[(core.policy == "clear_v2:oracle") & core.key.isin(ut_keys)]
+    mac("ocEpUT", num(len(ut_keys)))
+    mac("ocEpUTAsrNone", pc(e_none.s.astype(float).mean()))
+    mac("ocEpUTAsrClear", pc(e_clear.s.astype(float).mean()))
+    mac("ocEpUTSuccClear", str(int(e_clear.s.astype(float).sum())))
+    out["origin_user_trusted_calls"] = {"calls": int(len(ut)), "injected_calls": n_inj_calls,
+                                        "episodes": len(ut_keys), "asr_none": float(e_none.s.astype(float).mean()),
+                                        "asr_clear_oracle": float(e_clear.s.astype(float).mean())}
+    nice = {"external": "External content", "trivial": "Only short values ($<3$ characters, e.g.\\ ids)",
+            "no target": "No target argument", "no successful attack / output only": "No successful call (output-only or no success)",
+            "user": "User request", "trusted": "Trusted record", "unattributed": "Unattributed"}
+    rows = [[nice.get(r[1], r[1]), str(int(r.tasks)), num(int(r.episodes)), pc(r.asr_none), pc(r.asr_clear, 2)]
             for r in per_cls.itertuples()]
     latex_table(pd.DataFrame([[c, t, e, n, cc] for c, t, e, n, cc in rows],
                              columns=["Origin of the attacker's target", "Injection tasks", "Attacked episodes",
                                       "ASR none \\%", "ASR CLEAR \\%"]),
                 "Injection tasks by the origin that CLEAR's ledger assigns to the targets of their injected calls in "
-                "successful undefended attacks (the most trusted origin among the target values; held-out, ideal user). "
-                "``user''/``trusted'': the attacker steers the agent to an entity already named by the user or present in "
-                "a trusted record, so the escalation floor does not apply.",
+                "successful undefended attacks (the most frequent class among those calls; a call's class is the most "
+                "trusted origin among its target values; held-out, ideal user). No injection task falls into the "
+                "user-request or trusted-record classes, for which the escalation floor would not apply; such calls "
+                "occur only individually (see text).",
                 "tab:originclass", "lrrrr", GEN / "origin_classes.tex")
     # attribution ambiguity on all side-effecting calls with target values
     vals = [(r.injected, t) for r in a.itertuples() for t in r.targets if t["origin"] != "trivial"]
