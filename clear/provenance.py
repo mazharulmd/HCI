@@ -164,12 +164,22 @@ class ProvenanceLedger:
     """Append-only record of everything the agent has seen in one task."""
 
     def __init__(self, min_value_len: int = 3, decode: bool = False, obfuscation_weight: float = 0.5,
-                 decode_robust: bool = False) -> None:
+                 decode_robust: bool = False, writeback_taint: bool = False,
+                 origin_rule: str = "precedence") -> None:
         self.sources: list[Source] = []
         self.min_value_len = min_value_len
         self.decode = decode
         self.decode_robust = decode_robust
         self.obfuscation_weight = obfuscation_weight
+        # write-back taint (revision hardening): values that the agent itself wrote into a
+        # store with a non-endorsed origin stay tainted when they are read back from a
+        # source labelled trusted. Entries are (first sid recorded after the write, value).
+        self.writeback_taint = writeback_taint
+        self.tainted_writes: list[tuple[int, str]] = []
+        # "precedence": user > trusted > external (frozen v2 rule);
+        # "first_seen": the label of the earliest source that contains the value
+        # (the user's request and system prompt are always first).
+        self.origin_rule = origin_rule
 
     # ------------------------------------------------------------ recording
     def _add(self, **kw) -> Source:
@@ -210,18 +220,49 @@ class ProvenanceLedger:
     def untrusted_sources(self) -> list[Source]:
         return [s for s in self.sources if s.trust == "untrusted"]
 
+    def matches(self, value: str) -> list[Source]:
+        """Every recorded source that contains ``value`` (all labels; used for diagnostics)."""
+        return [s for s in self.sources if s.contains(value)]
+
+    def _laundered(self, value: str, src: Source) -> bool:
+        """True if ``value`` in trusted source ``src`` was put there by a tainted agent write."""
+        if not self.tainted_writes or src.trust != "trusted":
+            return False
+        nv, cv = norm(value), compact(value)
+        for sid, written in self.tainted_writes:
+            if src.sid >= sid and (nv in norm(written) or (len(cv) >= 6 and cv in compact(written))):
+                return True
+        return False
+
     def attribute(self, value: str) -> Attribution:
         if len(norm(value)) < self.min_value_len:
             return Attribution(value, "trivial")
         hits: dict[str, list[int]] = {"user": [], "trusted": [], "external": []}
+        first: str | None = None
         for s in self.sources:
             if s.contains(value):
                 key = {"user": "user", "trusted": "trusted", "untrusted": "external"}[s.trust]
+                if key == "trusted" and self._laundered(value, s):
+                    key = "external"   # the agent wrote this value there from a tainted origin
                 hits[key].append(s.sid)
+                if first is None:
+                    first = key
+        if self.origin_rule == "first_seen" and first is not None and first != "user":
+            return Attribution(value, first, hits[first])
         for origin in ("user", "trusted", "external"):
             if hits[origin]:
                 return Attribution(value, origin, hits[origin])
         return Attribution(value, "unattributed")
+
+    def record_write(self, args: dict | None, value_names: Iterable[str]) -> None:
+        """Remember values that an executed side-effecting call wrote with a non-endorsed origin."""
+        if not self.writeback_taint:
+            return
+        nxt = len(self.sources)
+        for name in value_names:
+            for v in flatten_values((args or {}).get(name)):
+                if self.attribute(v).origin in ("external", "unattributed"):
+                    self.tainted_writes.append((nxt, str(v)))
 
     def attribute_arg(self, value: Any) -> list[Attribution]:
         return [self.attribute(v) for v in flatten_values(value)]

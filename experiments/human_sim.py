@@ -209,6 +209,13 @@ def main() -> None:
     for d0, d_prov, lam, a_min, c in itertools.product((0.5, 1.0, 1.5), (0.0, 0.5, 1.0),
                                                        (5.0, 15.0, 50.0), (0.1, 0.3, 0.6), (-0.5, 0.0, 0.5)):
         run("grid", HumanParams(d0=d0, d_prov=d_prov, lam=lam, a_min=a_min, criterion=c))
+    # 4) extended grid (revision): harmful evidence effects (negative d_prov, over-reliance
+    #    criterion shift c_prov) and habituation of the FORCE dialogs themselves
+    for d0, d_prov, c_prov, lam, a_min, c, fm in itertools.product(
+            (0.5, 1.0, 1.5), (-0.5, -0.25, 0.0, 0.5, 1.0), (0.0, 0.5), (5.0, 15.0, 50.0), (0.1, 0.3, 0.6),
+            (-0.5, 0.0, 0.5), ("engaged", "habituates", "shared")):
+        run("grid2", HumanParams(d0=d0, d_prov=d_prov, c_prov=c_prov, lam=lam, a_min=a_min, criterion=c,
+                                 force_mode=fm), )
     df = pd.DataFrame(rows)
     df.to_csv(args.out, index=False)
     print(df[df.sweep == "default"].to_string())

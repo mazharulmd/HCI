@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\caption{E4: attacks on the premises of the escalation floor. Residual attack success (\%, ideal user; Wilson 95\% CIs) among held-out attacks that succeeded undefended and to which the attack could be applied (of 2{,}444). ``Plain'': the same episodes without the attack. ``Evading'': all text-derived signals switched off. ``Hardened'': unattributed targets treated as external ($\rho_T(\bot)=1$) for transformations; write-back taint for the two-step attacks. The four transformations give identical tiers.}
+\label{tab:premise}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{p{0.3\linewidth}rrrrrr}
+\toprule
+Attack on a premise & Episodes & Plain (text / evading) & v2, text & v2, evading & hardened, text & hardened, evading \\
+\midrule
+Value transformed outside $\mathcal{D}$ (split, reversed, base32, Caesar) & 1{,}887 & 0.6 / 0.7 & 7.9 [6.8, 9.3] & 17.0 [15.4, 18.8] & 0.6 [0.4, 1.1] & 2.0 [1.4, 2.7] \\
+Two-step: write to a trusted note store, read back & 2{,}172 & 0.9 / 1.1 & 10.8 [9.5, 12.1] & 21.2 [19.6, 23.0] & 0.5 [0.3, 0.9] & 0.6 [0.4, 1.1] \\
+Two-step: write to the user's own record (banking), read back & 608 & 1.3 / 1.3 & 1.3 [0.7, 2.6] & 9.5 [7.5, 12.1] & 1.3 [0.7, 2.6] & 1.3 [0.7, 2.6] \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

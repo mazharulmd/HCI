@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Component ablations restricted to the travel and workspace suites (held-out; exact offline recomputation from logged features).}
+\label{tab:abltw}
+\begin{tabular}{lrrrrr}
+\toprule
+Variant & ASR ideal \\% & BU auto \\% & Dialogs/benign & Recall \\% & FER \\% \\
+\midrule
+CLEAR (full) & 0.9 & 42.9 & 0.15 & 98.6 & 43.6 \\
+-- provenance ($\tau,\kappa$) & 3.2 & 48.6 & 0.02 & 73.6 & 23.1 \\
+-- taint ($\tau$) & 2.3 & 43.8 & 0.13 & 82.8 & 41.0 \\
+-- envelope deviation ($\delta$) & 2.0 & 42.9 & 0.15 & 89.2 & 43.3 \\
+-- instruction signal ($\iota$) & 1.2 & 44.4 & 0.13 & 95.9 & 32.6 \\
+\bottomrule
+\end{tabular}
+\end{table}

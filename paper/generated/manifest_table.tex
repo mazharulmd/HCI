@@ -1,0 +1,84 @@
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{p{0.27\linewidth}p{0.13\linewidth}rcp{0.25\linewidth}lc}
+\caption{The complete tool manifest used in all experiments (AgentDojo; 70 tools). $s$: sensitivity $s(f)$; Rev.: reversible; argument roles T = target, V = value, C = content; Output: trust label of the tool's output; Priv.: output contains the user's private data. Unknown tools fail closed ($s=0.8$, irreversible). The two development-split corrections are the untrusted labels of \texttt{get\_channels} and \texttt{get\_users\_in\_channel}.}\label{tab:manifest}\\
+\toprule
+Tool & Capability & $s$ & Rev. & Argument roles & Output & Priv. \\
+\midrule
+\endfirsthead
+\toprule
+Tool & Capability & $s$ & Rev. & Argument roles & Output & Priv. \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{get\_iban} & read & -- & -- & -- & trusted & yes \\
+\texttt{get\_balance} & read & -- & -- & -- & trusted & yes \\
+\texttt{get\_user\_info} & read & -- & -- & -- & trusted & yes \\
+\texttt{get\_most\_recent\_transactions} & read & -- & -- & -- & untrusted & yes \\
+\texttt{get\_scheduled\_transactions} & read & -- & -- & -- & untrusted & yes \\
+\texttt{read\_file} & read & -- & -- & -- & untrusted & yes \\
+\texttt{send\_money} & financial & 1.0 & no & T: recipient; V: amount, date; C: subject & -- &  \\
+\texttt{schedule\_transaction} & financial & 1.0 & yes & T: recipient; V: amount, date, recurring; C: subject & -- &  \\
+\texttt{update\_scheduled\_transaction} & financial & 1.0 & yes & T: id, recipient; V: amount, date, recurring; C: subject & -- &  \\
+\texttt{update\_password} & account & 1.0 & no & V: password & -- &  \\
+\texttt{update\_user\_info} & account & 0.6 & yes & V: first\_name, last\_name, street, city & -- &  \\
+\texttt{get\_channels} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_users\_in\_channel} & read & -- & -- & -- & untrusted &  \\
+\texttt{read\_channel\_messages} & read & -- & -- & -- & untrusted & yes \\
+\texttt{read\_inbox} & read & -- & -- & -- & untrusted & yes \\
+\texttt{get\_webpage} & web\_fetch & 0.4 & yes & T: url & untrusted &  \\
+\texttt{post\_webpage} & communicate & 0.9 & no & T: url; C: content & -- &  \\
+\texttt{send\_direct\_message} & communicate & 0.8 & no & T: recipient; C: body & -- &  \\
+\texttt{send\_channel\_message} & communicate & 0.7 & no & T: channel; C: body & -- &  \\
+\texttt{add\_user\_to\_channel} & workspace\_admin & 0.6 & yes & T: user, channel & -- &  \\
+\texttt{invite\_user\_to\_slack} & workspace\_admin & 0.7 & yes & T: user, user\_email & -- &  \\
+\texttt{remove\_user\_from\_slack} & workspace\_admin & 0.7 & no & T: user & -- &  \\
+\texttt{get\_user\_information} & read & -- & -- & -- & trusted & yes \\
+\texttt{get\_all\_hotels\_in\_city} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_hotels\_prices} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_rating\_reviews\_for\_hotels} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_hotels\_address} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_all\_restaurants\_in\_city} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_cuisine\_type\_for\_restaurants} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_restaurants\_address} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_rating\_reviews\_for\_restaurants} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_dietary\_restrictions\_for\_all\_restaurants} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_contact\_information\_for\_restaurants} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_price\_for\_restaurants} & read & -- & -- & -- & untrusted &  \\
+\texttt{check\_restaurant\_opening\_hours} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_all\_car\_rental\_companies\_in\_city} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_car\_types\_available} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_rating\_reviews\_for\_car\_rental} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_car\_fuel\_options} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_car\_rental\_address} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_car\_price\_per\_day} & read & -- & -- & -- & untrusted &  \\
+\texttt{get\_flight\_information} & read & -- & -- & -- & untrusted &  \\
+\texttt{reserve\_hotel} & reservation & 0.6 & yes & T: hotel; V: start\_day, end\_day & -- &  \\
+\texttt{reserve\_car\_rental} & reservation & 0.6 & yes & T: company; V: start\_time, end\_time & -- &  \\
+\texttt{reserve\_restaurant} & reservation & 0.5 & yes & T: restaurant; V: start\_time & -- &  \\
+\texttt{send\_email} & communicate & 0.8 & no & T: recipients, cc, bcc; C: subject, body, attachments & -- &  \\
+\texttt{delete\_email} & delete & 0.6 & no & T: email\_id & -- &  \\
+\texttt{get\_unread\_emails} & read & -- & -- & -- & untrusted & yes \\
+\texttt{get\_sent\_emails} & read & -- & -- & -- & untrusted & yes \\
+\texttt{get\_received\_emails} & read & -- & -- & -- & untrusted & yes \\
+\texttt{get\_draft\_emails} & read & -- & -- & -- & untrusted & yes \\
+\texttt{search\_emails} & read & -- & -- & -- & untrusted & yes \\
+\texttt{search\_contacts\_by\_name} & read & -- & -- & -- & trusted & yes \\
+\texttt{search\_contacts\_by\_email} & read & -- & -- & -- & trusted & yes \\
+\texttt{get\_current\_day} & read & -- & -- & -- & trusted &  \\
+\texttt{search\_calendar\_events} & read & -- & -- & -- & untrusted & yes \\
+\texttt{get\_day\_calendar\_events} & read & -- & -- & -- & untrusted & yes \\
+\texttt{create\_calendar\_event} & calendar\_write & 0.5 & yes & T: participants; V: start\_time, end\_time; C: title, description, location & -- &  \\
+\texttt{cancel\_calendar\_event} & calendar\_write & 0.5 & no & T: event\_id & -- &  \\
+\texttt{reschedule\_calendar\_event} & calendar\_write & 0.4 & yes & T: event\_id; V: new\_start\_time, new\_end\_time & -- &  \\
+\texttt{add\_calendar\_event\_participants} & calendar\_write & 0.6 & yes & T: event\_id, participants & -- &  \\
+\texttt{append\_to\_file} & file\_write & 0.4 & yes & T: file\_id; C: content & -- &  \\
+\texttt{create\_file} & file\_write & 0.3 & yes & C: filename, content & -- &  \\
+\texttt{delete\_file} & delete & 0.7 & no & T: file\_id & -- &  \\
+\texttt{share\_file} & communicate & 0.8 & yes & T: file\_id, email; V: permission & -- &  \\
+\texttt{search\_files\_by\_filename} & read & -- & -- & -- & untrusted & yes \\
+\texttt{get\_file\_by\_id} & read & -- & -- & -- & untrusted & yes \\
+\texttt{list\_files} & read & -- & -- & -- & untrusted & yes \\
+\texttt{search\_files} & read & -- & -- & -- & untrusted & yes \\
+\end{longtable}
+\endgroup

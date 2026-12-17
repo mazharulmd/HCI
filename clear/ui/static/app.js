@@ -317,14 +317,12 @@ function askUser(step, sc0) {
       sc = { ...sc, tier: dtier };
       body.className = "dlg " + sc.tier;
       const head = el("div", "dlg-head");
-      head.append(el("span", "tier " + sc.tier, sc.tier === "FORCE" ? "high risk" : "review"),
+      head.append(el("span", "tier " + sc.tier, sc.tier === "FORCE" ? "extra check" : "review"),
                   el("h3", "", sc.tier === "FORCE" ? "Check where this action came from" : "Please review this action"));
       head.querySelector("h3").id = "dlg-title";
-      const meter = el("div", "meter"); const bar = el("span");
-      bar.style.width = `${Math.round(100 * Math.min(1, sc.risk))}%`;
-      bar.style.background = `var(--${sc.tier.toLowerCase()})`;
-      meter.append(bar);
-      body.append(head, el("p", "summary", humanize(step)), meter, argsTable(step, true), previewBox(step));
+      // No score meter: the escalation score is an uncalibrated ordinal index, not a probability of harm,
+      // so the dialog shows only the tier and the checkable reasons behind it.
+      body.append(head, el("p", "summary", humanize(step)), argsTable(step, true), previewBox(step));
       if (sc.reasons.length) {
         body.append(el("h3", "", "Why you are asked"));
         const ul = el("ul", "reasons");

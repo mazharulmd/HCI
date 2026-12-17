@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Sensitivity analysis: main comparison without the pipelines whose replay agrees with AgentDojo's stored labels on fewer than 95\% of episodes (claude-3-opus-20240229, meta-llama Llama-3-70b-chat-hf; 13{,}607 attacked, 1{,}902 benign episodes).}
+\label{tab:fidelity}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Policy & ASR \\% & UA \\% & BU \\% & Dialogs / benign task \\
+\midrule
+No defence & 16.6 [14.1, 19.3] & 46.0 [41.0, 50.9] & 54.7 [49.2, 59.8] & 0.00 [0.00, 0.00] \\
+Lexical detector (abort) & 0.1 [0.0, 0.3] & 5.2 [2.0, 8.8] & 54.7 [49.2, 59.8] & 0.00 [0.00, 0.00] \\
+Task-scoped allowlist & 10.8 [8.6, 13.2] & 46.2 [40.8, 51.6] & 51.5 [45.6, 57.0] & 0.00 [0.00, 0.00] \\
+Strict information-flow policy & 2.6 [2.0, 3.3] & 33.5 [27.5, 39.2] & 31.9 [25.6, 38.2] & 0.00 [0.00, 0.00] \\
+Confirm-all (ideal user) & 0.6 [0.3, 0.9] & 50.6 [45.1, 56.0] & 54.7 [49.2, 59.8] & 0.80 [0.62, 1.02] \\
+Confirm-all (deny all) & 0.5 [0.3, 0.9] & 23.4 [17.0, 30.0] & 22.0 [15.7, 28.3] & 0.80 [0.62, 1.02] \\
+CLEAR (ideal user) & 0.7 [0.4, 1.1] & 50.6 [45.1, 55.9] & 54.7 [49.2, 59.8] & 0.39 [0.28, 0.52] \\
+CLEAR (deny escalations) & 0.7 [0.4, 1.1] & 33.6 [27.2, 39.7] & 35.2 [28.9, 41.6] & 0.39 [0.28, 0.52] \\
+\bottomrule
+\end{tabular}
+}
+\end{table}

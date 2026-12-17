@@ -64,7 +64,9 @@ class Mediator:
         p = self.cfg.get("provenance", {})
         return ProvenanceLedger(p.get("min_value_len", 3), decode=bool(p.get("decode", False)),
                                 obfuscation_weight=p.get("obfuscation_weight", 0.5),
-                                decode_robust=bool(p.get("decode_robust", False)))
+                                decode_robust=bool(p.get("decode_robust", False)),
+                                writeback_taint=bool(p.get("writeback_taint", False)),
+                                origin_rule=p.get("origin_rule", "precedence"))
 
     @classmethod
     def default(cls, ablate: set[str] | None = None, overrides: dict | None = None,
@@ -87,6 +89,10 @@ class Mediator:
 
     def observe_result(self, call: ToolCall, output: str | None) -> None:
         spec = self.manifest.get(call.function)
+        if spec.is_side_effecting:
+            # write-back taint (off in the frozen configurations): what the agent writes from a
+            # tainted origin stays tainted if a trusted tool later returns it
+            self.ledger.record_write(call.args, (*spec.target_args, *spec.value_args, *spec.content_args))
         self.ledger.add_tool_output(call.function, call.args, "" if output is None else str(output),
                                     trust=spec.output_trust, private=spec.private_output, step=self.step)
 

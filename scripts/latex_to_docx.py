@@ -136,6 +136,67 @@ def structure(tex: str) -> str:
     return tex
 
 
+GREEK = {"tau": "τ", "kappa": "κ", "delta": "δ", "iota": "ι", "omega": "ω", "theta": "θ", "rho": "ρ", "gamma": "γ",
+         "lambda": "λ", "Delta": "Δ", "alpha": "α", "beta": "β", "mu": "μ", "sigma": "σ", "bot": "⊥", "le": "≤",
+         "leq": "≤", "ge": "≥", "geq": "≥", "times": "×", "pm": "±", "approx": "≈", "infty": "∞", "to": "→",
+         "cdot": "·", "prime": "′", "ldots": "…", "dots": "…", "%": "%", ",": " ", "ell": "ℓ", "in": "∈"}
+
+
+def simple_math(tex: str) -> str:
+    """Write simple inline math ($d'$, $N=356$, $w_\\tau$) as text, so Word and PDF converters keep the
+    surrounding punctuation; complex expressions stay as equations."""
+    def conv(m):
+        body = m.group(1)
+        if re.search(r"\\(?!(" + "|".join(re.escape(k) for k in GREEK) + r")(?![a-zA-Z]))[a-zA-Z]+|[{}^]{2,}|\\\\", body):
+            return m.group(0)
+        if re.search(r"\\(frac|sum|prod|mathbb|mathcal|mathrm|text|sqrt|left|right|begin|max|min|operatorname)", body):
+            return m.group(0)
+        out = body
+        out = re.sub(r"\\([a-zA-Z]+|%|,)", lambda g: GREEK.get(g.group(1), g.group(0)), out)
+        if "\\" in out:
+            return m.group(0)
+        out = re.sub(r"_\{([^{}]*)\}|_(.)", lambda g: "\\textsubscript{" + (g.group(1) or g.group(2)) + "}", out)
+        out = re.sub(r"\^\{([^{}]*)\}|\^(.)", lambda g: "\\textsuperscript{" + (g.group(1) or g.group(2)) + "}", out)
+        if "{" in out.replace("\\textsubscript{", "").replace("\\textsuperscript{", "").replace("}", "", out.count("\\text")):
+            return m.group(0)
+        out = out.replace("'", "′")
+        out = re.sub(r"\s*(=|<|>|≤|≥|≈|×|±)\s*", r" \1 ", out)
+        out = re.sub(r"(?<![A-Za-z\\{])([A-Za-z])(?![A-Za-z])", r"\\emph{\1}", out)
+        return out
+    return re.sub(r"(?<![\\$])\$([^$\n]{1,60})\$(?!\$)", conv, tex)
+
+
+def docx_compat(tex: str) -> str:
+    """Constructs that Word or Editorial Manager's PDF conversion rendered badly in the first submission."""
+    tex = re.sub(r"\\newcommand\{\\clear\}\{[^\n]*\n", "", tex)
+    tex = re.sub(r"\\clear(?![a-zA-Z])(\{\})?", "CLEAR", tex)
+    tex = re.sub(r"\\tier\{([^}]*)\}", r"\1", tex)
+    tex = re.sub(r"\\cmidrule(\([^)]*\))?\{[^}]*\}", "", tex)
+    # description lists -> paragraphs with bold run-in labels (P0-P7, RQ1-RQ4)
+    def desc(m):
+        items = re.split(r"\\item\[", m.group(1))[1:]
+        out = []
+        for it in items:
+            k = braced("[" + it, 0) if False else None
+            depth, j = 0, 0
+            for j, ch in enumerate(it):
+                if ch == "[":
+                    depth += 1
+                elif ch == "]":
+                    if depth == 0:
+                        break
+                    depth -= 1
+            out.append("\n\n\\noindent\\textbf{" + it[:j] + "} " + it[j + 1:].strip())
+        return "\n".join(out) + "\n\n"
+    tex = re.sub(r"\\begin\{description\}(?:\[[^\]]*\])?(.*?)\\end\{description\}", desc, tex, flags=re.S)
+    # numbered display equations: pandoc does not number them
+    counter = iter(range(1, 100))
+    tex = re.sub(r"\\begin\{equation\}(.*?)\\end\{equation\}",
+                 lambda m: "\\[" + re.sub(r"\\label\{[^}]*\}", "", m.group(1)).strip() + "\\qquad(" + str(next(counter)) + ")\\]",
+                 tex, flags=re.S)
+    return simple_math(tex)
+
+
 def frontmatter(tex: str) -> str:
     kw = re.search(r"\\begin\{keyword\}(.*?)\\end\{keyword\}", tex, re.S)
     words = "; ".join(w.strip() for w in kw.group(1).replace("\n", " ").split("\\sep")) if kw else ""
@@ -162,6 +223,7 @@ def main() -> None:
         tex = resolve_refs(tex, labels)
         tex = structure(tex)
         tex = render_tikz(tex, work)
+        tex = docx_compat(tex)
         tex = frontmatter(tex)
         tex = re.sub(r"\{figures/([\w-]+)\.pdf\}", lambda m: "{" + str(ROOT / "figures" / (m.group(1) + ".png")) + "}", tex)
         tex = re.sub(r"\{figures/([\w-]+\.png)\}", lambda m: "{" + str(ROOT / "figures" / m.group(1)) + "}", tex)

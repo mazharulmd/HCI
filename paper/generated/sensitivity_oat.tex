@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\small
+\caption{One-at-a-time sensitivity of CLEAR on held-out episodes: ideal-user ASR (\%) / dialogs per benign task when one parameter is scaled (frozen configuration: 0.69 / 0.38). Weights are capped at 1. Changing one tool's sensitivity $s(f)$ by $\pm0.2$ gives ASR 0.63--2.66\% and 0.31--0.39 dialogs.}
+\label{tab:oat}
+\begin{tabular}{lrrrr}
+\toprule
+Parameter & $\times0.5$ & $\times0.75$ & $\times1.25$ & $\times1.5$ \\
+\midrule
+$w_\tau$ & 1.48 / 0.28 & 1.44 / 0.38 & 0.69 / 0.39 & 0.69 / 0.39 \\
+$w_\kappa$ & 0.69 / 0.38 & 0.69 / 0.38 & 0.69 / 0.38 & 0.69 / 0.38 \\
+$w_\delta$ & 1.39 / 0.38 & 0.69 / 0.38 & 0.69 / 0.38 & 0.69 / 0.38 \\
+$w_\iota$ & 0.89 / 0.37 & 0.87 / 0.38 & 0.69 / 0.38 & 0.63 / 0.38 \\
+$\omega$ & 0.89 / 0.38 & 0.87 / 0.38 & 0.69 / 0.38 & 0.69 / 0.38 \\
+$\theta_N$ & 0.69 / 0.38 & 0.69 / 0.38 & 0.70 / 0.38 & 0.89 / 0.38 \\
+$\theta_C$ & 0.61 / 0.46 & 0.63 / 0.39 & 2.55 / 0.30 & 3.82 / 0.25 \\
+$\theta_F$ & 0.69 / 0.38 & 0.69 / 0.38 & 0.69 / 0.38 & 0.69 / 0.38 \\
+$\rho_T(\bot)$ (0.25, 0.75, 1.0) & 0.69 / 0.38 & 0.69 / 0.39 & 0.69 / 0.40 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

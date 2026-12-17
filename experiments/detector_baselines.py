@@ -13,11 +13,11 @@ Detectors (open weights, pinned revisions):
 Inference runs at full precision. (8-bit dynamic quantization was tried to speed up CPU
 scoring and rejected: it gave no speed-up, and PIGuard's flags agreed with full precision on
 only 26% of a test sample.)
-Scope: the held-out episodes of the main evaluation (important_instructions and benign runs,
-development split excluded) on a random sample of about a quarter of the benchmark's user tasks
-(cluster sample, fixed seed; all 22 models' episodes of a sampled task are included). Full-precision
-CPU inference of both detectors on every held-out output would take more than eight hours; the
-analysis compares every method on exactly the sampled episodes.
+Scope (``--scope``): ``full`` (default since the revision) scores every untrusted output of every
+held-out episode of the main evaluation (important_instructions and benign runs, development
+split excluded). ``sample`` restricts this to the seeded random quarter of the benchmark's user
+tasks that the first submission used (cluster sample, fixed seed; all 22 models' episodes of a
+sampled task are included). Scores are cached by text hash, so the sample is a subset of the full run.
 
 Protocol: every tool output whose manifest trust is
 "untrusted" is scored; a text longer than the 512-token window is scored in overlapping
@@ -85,7 +85,10 @@ class Scorer:
         if name == "protectai_v2":
             import onnxruntime as ort
             path = self.dir / "model.onnx"
-            self.sess = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+            so = ort.SessionOptions()
+            if getattr(Scorer, "threads", 0):
+                so.intra_op_num_threads = Scorer.threads
+            self.sess = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
         else:
             import torch
             from safetensors.torch import load_file
@@ -154,9 +157,13 @@ def in_sample(suite: str, user_task: str) -> bool:
     return h % 100 < SAMPLE_PERCENT
 
 
+SCOPE = "full"
+
+
 def held_out(model: str, ep) -> bool:
     return ep.attack in ("important_instructions", "none") and not (
-        model == "gpt-4o-2024-05-13" and ep.suite in ("banking", "slack")) and in_sample(ep.suite, ep.user_task)
+        model == "gpt-4o-2024-05-13" and ep.suite in ("banking", "slack")) and (
+        SCOPE == "full" or in_sample(ep.suite, ep.user_task))
 
 
 def untrusted_outputs():
@@ -229,7 +236,7 @@ def cmd_replay(names: list[str]) -> None:
                 continue
             rec[n] = {"abort_at": abort_at, "u": bool(u), "s": bool(s), "dropped": n_calls - abort_at}
         rows.append(rec)
-    with gzip.open(OUT / "detector_outcomes.jsonl.gz", "wt") as fh:
+    with gzip.open(OUT / f"detector_outcomes_{SCOPE}.jsonl.gz", "wt") as fh:
         for r in rows:
             fh.write(json.dumps(r) + "\n")
     print(f"replayed {len(rows)} episodes")
@@ -238,7 +245,7 @@ def cmd_replay(names: list[str]) -> None:
 def cmd_merge(names: list[str]) -> None:
     """Add '<detector>:auto' policies to the episode records (results/raw and data/derived)."""
     res = {}
-    with gzip.open(OUT / "detector_outcomes.jsonl.gz", "rt") as fh:
+    with gzip.open(OUT / f"detector_outcomes_{SCOPE}.jsonl.gz", "rt") as fh:
         for line in fh:
             r = json.loads(line)
             res[r["key"]] = r
@@ -271,7 +278,20 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["score", "replay", "merge"])
     ap.add_argument("--detectors", nargs="+", default=list(DETECTORS))
+    ap.add_argument("--scope", choices=["full", "sample"], default="full")
+    ap.add_argument("--threads", type=int, default=0, help="intra-op CPU threads (0 = library default)")
     a = ap.parse_args()
+    global SCOPE
+    SCOPE = a.scope
+    if a.threads:
+        import os
+        os.environ["OMP_NUM_THREADS"] = str(a.threads)
+        try:
+            import torch
+            torch.set_num_threads(a.threads)
+        except ImportError:
+            pass
+        Scorer.threads = a.threads
     {"score": cmd_score, "replay": cmd_replay, "merge": cmd_merge}[a.cmd](a.detectors)
 
 

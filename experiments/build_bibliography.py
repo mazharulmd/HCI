@@ -51,6 +51,9 @@ PUBLISHED = {
 OVERRIDES = {
     "perez2022ignore": "@inproceedings{perez2022ignore,\n  title = {Ignore Previous Prompt: Attack Techniques for Language Models},\n  author = {Perez, F{\\'a}bio and Ribeiro, Ian},\n  booktitle = {NeurIPS ML Safety Workshop},\n  year = {2022},\n  note = {arXiv:2211.09527}\n}",
     "nissenbaum2004privacy": "@article{nissenbaum2004privacy,\n  title = {Privacy as Contextual Integrity},\n  author = {Nissenbaum, Helen},\n  journal = {Washington Law Review},\n  volume = {79},\n  number = {1},\n  pages = {119--157},\n  year = {2004}\n}",
+    # Crossref (10.1145/3772363.3798851) splits the first author as given "Yi", family "Evie Zhang";
+    # read in order that is "Yi Evie Zhang", so the family name is Zhang (a reviewer flagged "Evie Zhang").
+    "ge2026authorization": "@inproceedings{ge2026authorization,\n  title = {Towards Human-Centered Agent Authorization: {A} Landscape Analysis of Commercial {AI} Agents},\n  author = {Zhang, Yi Evie and Wang, Ge},\n  booktitle = {Extended Abstracts of the 2026 CHI Conference on Human Factors in Computing Systems},\n  series = {CHI EA '26},\n  publisher = {ACM},\n  year = {2026},\n  pages = {1--10},\n  doi = {10.1145/3772363.3798851}\n}",
     # current (3rd) edition; Crossref DOI 10.4324/9781003203636
     "macmillan2005detection": "@book{macmillan2005detection,\n  title = {Detection Theory: A User's Guide},\n  author = {Hautus, Michael J. and Macmillan, Neil A. and Creelman, C. Douglas},\n  edition = {3rd},\n  publisher = {Routledge},\n  year = {2021},\n  doi = {10.4324/9781003203636}\n}",
 }

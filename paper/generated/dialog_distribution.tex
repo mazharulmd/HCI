@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Distribution of dialogs per task on held-out episodes (ideal-user mode; the number of dialogs does not depend on the response mode). Columns 0--$\ge$4 give the share of tasks with that many dialogs.}
+\label{tab:dialogdist}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Episodes & Policy & Mean & Median & P90 & Max & 0 \\% & 1 \\% & 2 \\% & 3 \\% & $\ge$4 \% \\
+\midrule
+benign & CLEAR (ideal user) & 0.38 & 0 & 1 & 12 & 74.0 & 19.4 & 3.1 & 2.1 & 1.4 \\
+benign & Confirm-all (ideal user) & 0.79 & 0 & 2 & 13 & 54.0 & 30.0 & 7.7 & 4.8 & 3.5 \\
+attacked & CLEAR (ideal user) & 0.66 & 0 & 2 & 14 & 63.8 & 22.2 & 7.2 & 3.0 & 3.9 \\
+attacked & Confirm-all (ideal user) & 0.93 & 0 & 2 & 16 & 51.1 & 28.1 & 11.0 & 4.4 & 5.4 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
