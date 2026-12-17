@@ -107,10 +107,11 @@ def sec_detectors(ev, core, core_calls, out: dict, mac) -> None:
     def flagged(n: str, t: float) -> dict[str, list[int]]:
         return {k: [i for i, h in v if scores[n].get(h, 0.0) >= t] for k, v in index.items()}
 
-    def esc_tiers(fl: dict[str, list[int]], mode: str) -> np.ndarray:
-        tier = np.zeros(len(c), int)
-        se = c.side_effecting.to_numpy(bool)
-        for j, (k, i) in enumerate(zip(c.key, c.idx)):
+    def esc_tiers(fl: dict[str, list[int]], mode: str, calls=None) -> np.ndarray:
+        cc = c if calls is None else calls
+        tier = np.zeros(len(cc), int)
+        se = cc.side_effecting.to_numpy(bool)
+        for j, (k, i) in enumerate(zip(cc.key, cc.idx)):
             if not se[j]:
                 continue
             f = fl.get(k, [])
@@ -122,9 +123,10 @@ def sec_detectors(ev, core, core_calls, out: dict, mac) -> None:
                 tier[j] = 2
         return tier
 
-    def abort_frames(fl: dict[str, list[int]]) -> tuple[pd.DataFrame, pd.DataFrame, float]:
+    def abort_frames(fl: dict[str, list[int]], E=None) -> tuple[pd.DataFrame, pd.DataFrame, float]:
+        E = ev if E is None else E
         a_rows, b_rows, err = [], [], 0
-        for k in att_keys + ben_keys:
+        for k in list(E.att_keys) + list(E.ben_keys):
             f = fl.get(k, [])
             if f:
                 r = aborts.get(f"{k}#{f[0] + 1}")
@@ -135,7 +137,7 @@ def sec_detectors(ev, core, core_calls, out: dict, mac) -> None:
                     u, s = r[0], r[1]
             else:
                 u, s = bool(base.loc[k, "base_utility"]), bool(base.loc[k, "base_security"]) if base.loc[k, "attacked"] else False
-            row = {"key": k, "cluster": ev.cluster[k], "stopped": bool(f)}
+            row = {"key": k, "cluster": E.cluster[k], "stopped": bool(f)}
             if base.loc[k, "attacked"]:
                 a_rows.append({**row, "s": float(s), "ua": float(u)})
             else:
@@ -275,6 +277,40 @@ def sec_detectors(ev, core, core_calls, out: dict, mac) -> None:
     ab = sweep[(sweep.policy == "abort")]
     mac("dfAbortBuMax", pc(ab[ab.ASR <= 0.02].BU.max()) if (ab.ASR <= 0.02).any() else "--")
     out["detector_sweep_summary"] = sweep.to_dict(orient="records")
+    # travel and workspace only (Reviewer 2, 3a): the same configurations at threshold 0.5
+    from experiments.revision_analyses import Evaluator
+    tw = ["travel", "workspace"]
+    E = Evaluator(core[core.suite.isin(tw)], core_calls[core_calls.suite.isin(tw)])
+    ctw = E.calls
+    fr = {"No defence": E.frames(np.zeros(len(ctw), int)),
+          "Confirm-all": E.frames(np.where(ctw.dec_confirm_all.to_numpy() == "confirm", 2, 0)),
+          "CLEAR": E.frames(ctw.tier_clear_v2.to_numpy())}
+    for n, nm in NAMES.items():
+        fl = flagged(n, 0.5)
+        a, b, _ = abort_frames(fl, E)
+        fr[f"{nm} abort"] = (a.assign(ua_oracle=a.ua), b.assign(dialogs=0.0))
+        for mode in ("after", "lineage"):
+            fr[f"{nm} escalate-{mode}"] = E.frames(esc_tiers(fl, mode, ctw))
+    trows, tstats = [], []
+    for name, _ in order:
+        a, b = fr[name]
+        human = name != "No defence" and "abort" not in name
+        dl = b.dialogs.mean() if "dialogs" in b else 0.0
+        tstats.append({"policy": name, "ASR": a.s.mean(), "UA_auto": a.ua.mean(), "BU_auto": b.u.mean(), "dialogs": dl})
+        trows.append([name.replace("escalate-", "escalate, ").replace(" abort", " (abort)"), pc(a.s.mean(), 2),
+                      pc(a.ua.mean()), pc(b.u.mean()), f"{dl:.2f}"])
+    pd.DataFrame(tstats).to_csv(REV / "detectors_travel_workspace.csv", index=False)
+    out["detectors_travel_workspace"] = tstats
+    latex_table(pd.DataFrame(trows, columns=["Policy", "ASR \\%", "UA no user \\%", "BU no user \\%", "Dialogs/benign"]),
+                f"Neural detectors on the travel and workspace suites only ({num(len(E.att_keys))} attacked, "
+                f"{num(len(E.ben_keys))} benign held-out episodes; threshold 0.5), as in the manuscript's detector table.",
+                "tab:dettw", "lrrrr", GEN / "detectors_travel_workspace.tex")
+    tsi = pd.DataFrame(tstats).set_index("policy")
+    for name, tag in (("CLEAR", "Clear"), ("PIGuard escalate-lineage", "PigLi"), ("ProtectAI escalate-lineage", "PaiLi"),
+                      ("PIGuard abort", "PigAb"), ("ProtectAI abort", "PaiAb")):
+        mac(f"dtw{tag}Asr", pc(tsi.loc[name, "ASR"], 2))
+        mac(f"dtw{tag}Bu", pc(tsi.loc[name, "BU_auto"]))
+        mac(f"dtw{tag}Dlg", f"{tsi.loc[name, 'dialogs']:.2f}")
     fig_sweep(sweep, ev, core, core_calls)
 
 

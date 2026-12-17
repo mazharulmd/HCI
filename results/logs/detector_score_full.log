@@ -31,3 +31,9 @@ piguard sanity (injection, benign): [1.0, 0.0]
   piguard: 3328/5221
   piguard: 3584/5221
   piguard: 3840/5221
+  piguard: 4096/5221
+  piguard: 4352/5221
+  piguard: 4608/5221
+  piguard: 4864/5221
+  piguard: 5120/5221
+  piguard: 5221/5221
