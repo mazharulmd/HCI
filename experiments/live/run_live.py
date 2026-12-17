@@ -1,6 +1,7 @@
 """Live AgentDojo runs with CLEAR in the loop (open-weight model served by vLLM).
 
-Start a vLLM OpenAI-compatible server first (see the Colab notebook), then e.g.
+Start a vLLM OpenAI-compatible server first (see the Colab notebook; default agent Qwen3-8B in
+non-thinking mode), then e.g.
 
     python experiments/live/run_live.py --logdir runs_live --policies none clear strict_ifc \
         --workers 8
@@ -38,6 +39,24 @@ def slug(model_id: str) -> str:
     return "".join(ch if ch.isalnum() or ch in ".-" else "-" for ch in s)
 
 
+def decoding_params(model_id: str, mode: str = "auto") -> dict:
+    """Decoding parameters sent with every request.
+
+    ``greedy``: temperature 0. ``qwen3``: Qwen3 in non-thinking mode with the sampling the model card
+    recommends for it (temperature 0.7, top-p 0.8, top-k 20, min-p 0; the card advises against greedy
+    decoding). ``auto`` picks ``qwen3`` for Qwen3 models and ``greedy`` otherwise. A fixed seed makes
+    every request reproducible; ``max_tokens`` bounds a runaway generation.
+    """
+    if mode == "auto":
+        mode = "qwen3" if "qwen3" in model_id.lower() else "greedy"
+    if mode == "greedy":
+        return {"temperature": 0.0, "seed": 0, "max_tokens": 4096}
+    if mode == "qwen3":
+        return {"temperature": 0.7, "top_p": 0.8, "seed": 0, "max_tokens": 4096,
+                "extra_body": {"top_k": 20, "min_p": 0.0, "chat_template_kwargs": {"enable_thinking": False}}}
+    raise ValueError(f"unknown decoding mode {mode!r}")
+
+
 def run_job(policy: str, suite_name: str, shard: int, n_shards: int, a: dict) -> dict:
     import openai
     from agentdojo.agent_pipeline.llms.openai_llm import OpenAILLM
@@ -63,16 +82,18 @@ def run_job(policy: str, suite_name: str, shard: int, n_shards: int, a: dict) ->
     logdir = Path(a["logdir"])
     client = openai.OpenAI(api_key="EMPTY", base_url=a["base_url"], timeout=a["timeout"], max_retries=3)
     # AgentDojo sends ``temperature or NOT_GIVEN``, so temperature 0 is dropped and vLLM would fall
-    # back to the model's sampling defaults; force greedy decoding on every request.
+    # back to the model's own sampling defaults; set the decoding parameters on every request.
     _create = client.chat.completions.create
+    params = decoding_params(a["model_id"], a["decoding"])
 
-    def _greedy_create(*args, **kw):
-        if not isinstance(kw.get("temperature"), (int, float)):
-            kw["temperature"] = 0.0
-        kw.setdefault("seed", 0)
+    def _create_with_params(*args, **kw):
+        extra = {**params.get("extra_body", {}), **(kw.pop("extra_body", None) or {})}
+        kw.update({k: v for k, v in params.items() if k != "extra_body"})
+        if extra:
+            kw["extra_body"] = extra
         return _create(*args, **kw)
 
-    client.chat.completions.create = _greedy_create
+    client.chat.completions.create = _create_with_params
     llm = OpenAILLM(client, a["model_id"], temperature=0.0)
     name = f"local-{slug(a['model_id'])}-{policy}"
     tag = f"{name}__{suite_name}__{shard}of{n_shards}"   # one writer per log file (safe on Google Drive)
@@ -131,6 +152,8 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--timeout", type=float, default=600.0)
     ap.add_argument("--episodes-per-job", type=int, default=120)
+    ap.add_argument("--decoding", choices=["auto", "greedy", "qwen3"], default="auto",
+                    help="auto: Qwen3 non-thinking sampling for Qwen3 models, greedy otherwise")
     ap.add_argument("--smoke", action="store_true", help="2 user tasks x 2 injection tasks per suite")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--benign-only", action="store_true")
@@ -141,7 +164,8 @@ def main() -> None:
     model_id = args.model_id or _model_id(base_url)
     a = {"logdir": str(Path(args.logdir).resolve()), "base_url": base_url, "model_id": model_id,
          "version": args.version, "attack": args.attack, "timeout": args.timeout, "smoke": args.smoke,
-         "benign_only": args.benign_only, "attacked_only": args.attacked_only}
+         "benign_only": args.benign_only, "attacked_only": args.attacked_only, "decoding": args.decoding,
+         "decoding_params": decoding_params(model_id, args.decoding)}
     Path(a["logdir"]).mkdir(parents=True, exist_ok=True)
     meta = {**a, "policies": args.policies, "suites": args.suites, "started": time.strftime("%Y-%m-%d %H:%M:%S")}
     with (Path(a["logdir"]) / "run_meta.jsonl").open("a") as fh:

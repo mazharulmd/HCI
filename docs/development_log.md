@@ -216,6 +216,6 @@ frozen configuration used for the main results.
   greedy decoding forced (AgentDojo drops temperature 0, vLLM would otherwise sample).
 - `experiments/live/analyze_live.py`: ASR, BU, utility under attack, escalations, denials, retries after a denial,
   exact paired McNemar tests on episodes finished under every policy.
-- `experiments/live/CLEAR_live_colab.ipynb` + `scripts/make_live_bundle.sh`: Colab Pro notebook (vLLM, Qwen2.5-7B-Instruct
-  by default). Tested here only with a scripted agent (`tests/test_live.py`) and a fake OpenAI-compatible server;
+- `experiments/live/CLEAR_live_colab.ipynb` + `scripts/make_live_bundle.sh`: Colab Pro notebook (vLLM, Qwen3-8B in non-thinking mode
+  by default, with the model card's recommended sampling and a fixed seed; greedy for other models). Tested here only with a scripted agent (`tests/test_live.py`) and a fake OpenAI-compatible server;
   no GPU run has been done yet.
