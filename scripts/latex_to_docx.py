@@ -62,8 +62,8 @@ def drop_wrapper(tex: str, cmd: str, nargs_before: int) -> str:
         i = end
 
 
-def label_map() -> dict[str, tuple[str, str]]:
-    aux = (PAPER / "main.aux").read_text()
+def label_map(aux_name: str = "main.aux") -> dict[str, tuple[str, str]]:
+    aux = (PAPER / aux_name).read_text()
     kinds = dict(re.findall(r"\\newlabel\{([^}@]+)@cref\}\{\{\[([a-z]+)\]", aux))
     nums = dict(re.findall(r"\\newlabel\{([^}@]+)\}\{\{([^}]*)\}", aux))
     return {k: (KIND.get(kinds.get(k, ""), ""), n) for k, n in nums.items()}
@@ -197,6 +197,128 @@ def docx_compat(tex: str) -> str:
     return simple_math(tex)
 
 
+def supplement_sections(tex: str) -> str:
+    """The supplement numbers its sections S1, S2, ...; pandoc cannot prefix numbers, so write them."""
+    n = iter(range(1, 100))
+    return re.sub(r"\\section\{([^}]*)\}", lambda m: "\\section*{S" + str(next(n)) + ". " + m.group(1) + "}", tex)
+
+
+def figures_from_pdf(tex: str, work: Path) -> str:
+    """Render every PDF figure from the very file LaTeX includes, so Word shows the same figure."""
+    def sub(m):
+        src = PAPER / "figures" / (m.group(1) + ".pdf")
+        dst = work / (m.group(1) + ".png")
+        if not dst.exists():
+            subprocess.run(["pdftoppm", "-png", "-r", "200", "-singlefile", str(src), str(dst.with_suffix(""))],
+                           check=True, capture_output=True)
+        return "{" + str(dst) + "}"
+    return re.sub(r"\{figures/([\w-]+)\.pdf\}", sub, tex)
+
+
+SUPP_FORMULAS = {
+    r"$x\sim\mathcal{N}(\pm d/2,1)$": r"\emph{x} ∼ 𝒩(±\emph{d}/2, 1)",
+    r"$d=\max(0, d_0+\Delta d_{\text{prov}}\mathbb{1}[\text{evidence}])+\Delta d_{\text{force}}\mathbb{1}[\tier{FORCE}]$":
+        r"\emph{d} = max(0, \emph{d}\textsubscript{0} + Δ\emph{d}\textsubscript{prov}·𝟙[evidence]) + "
+        r"Δ\emph{d}\textsubscript{force}·𝟙[FORCE]",
+    r"$a(n)=a_{\min}+(1-a_{\min})e^{-n/\lambda}$":
+        r"\emph{a}(\emph{n}) = \emph{a}\textsubscript{min} + (1 − \emph{a}\textsubscript{min})·"
+        r"\emph{e}\textsuperscript{−\emph{n}/λ}",
+    r"$2{\times}2$": "2×2", r"$^\ast$": r"\textsuperscript{*}", r"$\sim$": "∼",
+    r"$10^{-16}$": r"10\textsuperscript{−16}",
+}
+
+
+def supplement_math(tex: str) -> str:
+    """Write the supplement's formulas as text (Word viewers differ in how they draw equation objects)."""
+    for k, v in SUPP_FORMULAS.items():
+        if k not in tex:
+            raise SystemExit(f"formula not found in the supplement: {k}")
+        tex = tex.replace(k, v)
+
+    def inner(m):
+        b = re.sub(r"\\text\{([^}]*)\}", r"\1", m.group(1)).replace("\\min", "min")
+        b = b.replace("\\{", "⟦").replace("\\}", "⟧")
+        b = re.sub(r"(?<![\w)])-(?=\d)", "−", b)
+        return "$" + b + "$"
+    tex = re.sub(r"(?<![\\$])\$([^$\n]{1,80})\$(?!\$)", inner, tex)
+    tex = simple_math(tex).replace("Δ \\emph", "Δ\\emph")
+    return tex.replace("⟦", "\\{").replace("⟧", "\\}")
+
+
+def fit_tables(path: Path, text_width: int = 9360) -> None:
+    """Column widths from content (pandoc gives every column the same width), smaller type in wide tables."""
+    import docx
+    from docx.oxml.ns import qn
+    from docx.shared import Pt
+    d = docx.Document(str(path))
+    for t in d.tables:
+        tbl = t._tbl
+        grid = tbl.find(qn("w:tblGrid"))
+        cols = grid.findall(qn("w:gridCol"))
+        n = len(cols)
+        small = n >= 9
+        unit = 95 if small else 120   # twips per character
+        pad = 300                     # left and right cell margins
+        word = [2] * n                # longest unbreakable word per column
+        pref = [3] * n                # whole cell text, capped
+        for tr in tbl.findall(qn("w:tr")):
+            i = 0
+            for tc in tr.findall(qn("w:tc")):
+                span_el = tc.find(qn("w:tcPr") + "/" + qn("w:gridSpan"))
+                span = int(span_el.get(qn("w:val"))) if span_el is not None else 1
+                text = "".join(x.text or "" for x in tc.iter(qn("w:t")))
+                if span == 1 and i < n:
+                    word[i] = max([word[i]] + [len(w) for w in text.split()])
+                    pref[i] = max(pref[i], min(len(text), 28))
+                i += span
+        minw = [w * unit + pad for w in word]
+        prefw = [max(a, p * unit + pad) for a, p in zip(minw, pref)]
+        if sum(prefw) <= text_width:
+            widths = prefw
+        elif sum(minw) <= text_width:
+            extra, slack = text_width - sum(minw), sum(b - a for a, b in zip(minw, prefw))
+            widths = [round(a + extra * (b - a) / slack) for a, b in zip(minw, prefw)]
+        else:
+            widths = [round(a * text_width / sum(minw)) for a in minw]
+        for c, w in zip(cols, widths):
+            c.set(qn("w:w"), str(w))
+        tblpr = tbl.find(qn("w:tblPr"))
+        tw = tblpr.find(qn("w:tblW"))
+        tw.set(qn("w:type"), "dxa")
+        tw.set(qn("w:w"), str(sum(widths)))
+        for tr in tbl.findall(qn("w:tr")):
+            i = 0
+            for tc in tr.findall(qn("w:tc")):
+                pr = tc.get_or_add_tcPr()
+                span_el = pr.find(qn("w:gridSpan"))
+                span = int(span_el.get(qn("w:val"))) if span_el is not None else 1
+                tcw = pr.find(qn("w:tcW"))
+                if tcw is None:
+                    tcw = pr.makeelement(qn("w:tcW"), {})
+                    pr.insert(0, tcw)
+                tcw.set(qn("w:type"), "dxa")
+                tcw.set(qn("w:w"), str(sum(widths[i:i + span])))
+                i += span
+        # keep each (short) table, and its caption, on one page
+        rows = t.rows
+        for row in rows[:-1]:
+            for cell in row.cells:
+                for par in cell.paragraphs:
+                    par.paragraph_format.keep_with_next = True
+        prev = tbl.getprevious()
+        if prev is not None and prev.tag == qn("w:p"):
+            docx.text.paragraph.Paragraph(prev, t._parent).paragraph_format.keep_with_next = True
+        if small:
+            for row in t.rows:
+                for cell in row.cells:
+                    for par in cell.paragraphs:
+                        for run in par.runs:
+                            run.font.size = Pt(8.5)
+    d.core_properties.author = ""
+    d.core_properties.last_modified_by = ""
+    d.save(str(path))
+
+
 def frontmatter(tex: str) -> str:
     kw = re.search(r"\\begin\{keyword\}(.*?)\\end\{keyword\}", tex, re.S)
     words = "; ".join(w.strip() for w in kw.group(1).replace("\n", " ").split("\\sep")) if kw else ""
@@ -210,19 +332,27 @@ def frontmatter(tex: str) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(PAPER / "main.docx"))
+    ap.add_argument("--source", choices=["main", "supplementary"], default="main",
+                    help="main manuscript (default) or the supplementary material")
     args = ap.parse_args()
+    supp = args.source == "supplementary"
     out = Path(args.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        tex = (PAPER / "main.tex").read_text()
+        tex = (PAPER / f"{args.source}.tex").read_text()
         tex = inline_inputs(tex)
         tex = drop_wrapper(tex, "\\resizebox", 2)
-        labels = label_map()
+        labels = label_map(f"{args.source}.aux")
         tex = number_captions(tex, labels)
         tex = resolve_refs(tex, labels)
         tex = structure(tex)
+        if supp:
+            tex = supplement_sections(tex)
+            tex = figures_from_pdf(tex, work)
         tex = render_tikz(tex, work)
+        if supp:
+            tex = supplement_math(tex)
         tex = docx_compat(tex)
         tex = frontmatter(tex)
         tex = re.sub(r"\{figures/([\w-]+)\.pdf\}", lambda m: "{" + str(ROOT / "figures" / (m.group(1) + ".png")) + "}", tex)
@@ -233,8 +363,11 @@ def main() -> None:
         shutil.copy(PAPER / "references.bib", work / "references.bib")
         subprocess.run(["pandoc", "flat.tex", "-f", "latex", "-t", "docx", "--citeproc",
                         "--bibliography", "references.bib", "--csl", str(csl),
-                        "-M", "reference-section-title=References", "--number-sections", "-o", str(out)],
+                        "-M", "reference-section-title=References", *([] if supp else ["--number-sections"]),
+                        "-M", "author=", "-o", str(out)],
                        cwd=work, check=True)
+    if supp:
+        fit_tables(out)
     print("wrote", out)
 
 

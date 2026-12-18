@@ -11,7 +11,7 @@ build in that order), then
 |---|---|
 | Response to reviewers (anonymised) | `Response_to_reviewers.pdf` or `.docx` (`python scripts/response_to_docx.py`, after the PDFs are built) |
 | Revised manuscript without author details | `Manuscript_anonymized.docx` or `.pdf`; LaTeX source `Manuscript_LaTeX_source.zip` |
-| Supplementary material | `Supplementary_material.pdf` |
+| Supplementary material | `Supplementary_material.pdf` or `.docx` (`python scripts/latex_to_docx.py --source supplementary --out paper/submission_ipm/Supplementary_material.docx`, after the PDFs are built) |
 | Highlights | `Highlights.docx` |
 | Title page with author details | `Title_page.docx` / `.pdf` |
 | Cover letter | `Cover_letter_revision.docx` / `.pdf` |
@@ -45,6 +45,7 @@ affiliations or identifying links; author details are only on the title page.
 ```bash
 scripts/build_paper.sh                                   # paper/main.pdf (anonymized manuscript)
 python scripts/latex_to_docx.py --out paper/submission_ipm/Manuscript_anonymized.docx
+python scripts/latex_to_docx.py --source supplementary --out paper/submission_ipm/Supplementary_material.docx
 ```
 
 The upload files (manuscript PDF/DOCX/LaTeX zip, highlights, title page, cover
