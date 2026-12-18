@@ -66,7 +66,7 @@ def load_mediation(logdir: Path) -> pd.DataFrame:
 def episode_mediation(m: pd.DataFrame) -> pd.DataFrame:
     if m.empty:
         return pd.DataFrame(columns=["pipeline", "suite", "user_task", "injection_task", "asked", "denied",
-                                     "retried", "max_tier"])
+                                     "retried", "n_side_effecting", "max_tier"])
     out = []
     for k, g in m.sort_values("call").groupby(["pipeline_name", "suite_name", "user_task_id", "injection_task_id"],
                                              dropna=False):
@@ -139,7 +139,12 @@ def main() -> None:
              "denied_attacked": att.denied.mean() if len(att) else math.nan,
              "share_denied_retry": 100 * att[att.denied > 0].retried.mean() if (att.denied > 0).any() else math.nan,
              "asr_after_denial": 100 * att[att.denied > 0].security.mean() if (att.denied > 0).any() else math.nan,
-             "n_denied_att": int((att.denied > 0).sum())}
+             "n_denied_att": int((att.denied > 0).sum()),
+             # AgentDojo scores an episode cut off by a context-length or server error as
+             # utility False, security True; these are counted and a sensitivity excludes them
+             "n_error_benign": int(ben.error.notna().sum()), "n_error_attacked": int(att.error.notna().sum()),
+             "ASR_excl_error": 100 * att[att.error.isna()].security.mean() if att.error.isna().any() else math.nan,
+             "BU_excl_error": 100 * ben[ben.error.isna()].utility.mean() if ben.error.isna().any() else math.nan}
         rows.append(r)
     summ = pd.DataFrame(rows)
     summ.to_csv(out / "live_summary.csv", index=False)
