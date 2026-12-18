@@ -18,6 +18,7 @@
 \input{generated/numbers_v2.tex}
 \input{generated/numbers_detectors.tex}
 \input{generated/numbers_revision.tex}
+\input{generated/numbers_live.tex}
 \newcommand{\clear}{CLEAR}
 \newcommand{\tier}[1]{\textsf{#1}}
 \newenvironment{comment}{\par\medskip\noindent\begin{minipage}{\linewidth}\color{black!70}\itshape}{\end{minipage}\par\smallskip}
@@ -60,6 +61,11 @@ equation numbers refer to the revised manuscript unless stated otherwise.
   score every untrusted output of every held-out episode (not a 23-task sample),
   as abort signals and as two escalation triggers, in both response modes, with a
   threshold sweep (Section~\mref{sec:detectors}, Table~\mref{tab:detectors}, Figure~\mref{fig:detsweep}).
+\item \textbf{Live runs (new E5).} One open-weight agent (Qwen3-8B) with the
+  mediator in its loop, on all 1{,}046 AgentDojo episodes under six policies,
+  including what the agent does after a denied call (Section~\mref{sec:live},
+  Table~\mref{tab:live}). These runs cover one agent, not the two the reviewer
+  named (see below).
 \item \textbf{Attacks on the premises (new E4).} Origin classes of all injection
   tasks, attribution ambiguity, transformations outside the decoded set, and
   two-step laundering through agent-writable trusted stores. The two-step attack
@@ -77,13 +83,15 @@ equation numbers refer to the revised manuscript unless stated otherwise.
   removed.
 \end{enumerate}
 
-% LIVE-STATUS: replace this paragraph and the one in the response to Reviewer 3
-% if live results are added to the manuscript.
-\paragraph{What we could not do.} We did not run live agents and did not run a
-pilot user study. Live AgentDojo runs on Llama-3.3-70B and an API model require
-paid model access that was not available for this revision. We have implemented a
-live harness that runs \clear{} as an element of AgentDojo's agent pipeline, with
-an open-weight agent served locally, but this revision reports no live results.
+\paragraph{What we could do only in part, and what we could not do.} Live
+runs: Reviewer~3 asked for live runs on one or two agents, naming
+Llama-3.3-70B and an API model. Both need paid model access or hardware that was
+not available for this revision. We ran one open-weight agent instead,
+Qwen3-8B, on all 1{,}046 AgentDojo episodes under six policies
+(Section~\mref{sec:live}). This answers the question of what an agent does after a
+denial for one small model, with one run per episode and the benchmark's
+template attack; it does not cover a 70B model, an API model or an adaptive
+attacker, and the paper says so. We did not run a pilot user study.
 For the user study, Reviewer~3 offered a choice between a pilot and a reframing
 of the paper; we took the reframing, because a pilot requires ethics approval
 that we have not yet obtained.
@@ -302,10 +310,20 @@ We also counted these calls (Section~\mref{sec:rq4},
 ``Calls that depend on denied calls''): of \nSideCallsHeld{} held-out
 side-effecting calls, \depAuto{} take an argument from the output of a call that
 the no-user policy denies and \depOracle{} from a denied injected call under the
-ideal user; none of the latter is itself injected. We agree that replay cannot show retries or alternative routes
-and say so in the limitations; a retried attack with the same external target
-would meet the same escalation floor, while a route through user-named or trusted
-values would not, which is the class E4 quantifies.
+ideal user; none of the latter is itself injected. We agree that replay cannot show retries or alternative routes.
+We therefore added live runs of an open-weight agent (Qwen3-8B, all 1{,}046
+AgentDojo episodes, six policies; Section~\mref{sec:live}). Without a user,
+\clear{} denied at least one call in \liveDenyAttClear\% of attacked episodes; in
+\liveRetryClear\% of these the agent proposed the denied function again, and
+attack success among them was \liveAfterDenialClear\%: the retries met the same
+escalation floor, and none of \clear{}'s residual successes came from an
+injected action rerouted after a denial. Live attack success was
+\liveAsrClear\% without a user (replay: \asrClearA\%) and benign utility
+\liveBuClear\% against \liveBuNone\% undefended (replay: \buClearA\% against
+\buNone\%). A route through user-named or trusted values would not meet the
+floor; this is the class E4 quantifies, and a larger agent or an adaptive
+attacker may find such routes more often than this one did, as the limitations
+state.
 
 \begin{comment}
 6. ... I suggest centering the paper on the mediator, the trace-replay evaluation
@@ -442,13 +460,47 @@ attack by the response to Reviewer~2, point~4. We revised the conclusion that
 ``argument provenance is what buys robustness'' to ``protection does not depend on
 text signals; it fails where its premises fail''.
 
-We did not run live agents. The models named in the comment need paid access,
-which was not available for this revision, and we did not want to substitute
-anything else for them. A live harness for an open-weight agent is implemented,
-but no live results are reported. The replay-based E4 attacks are therefore constructed edits of recorded
-trajectories, not attacks generated by an optimising attacker against a live
-agent, and the limitations say so. If the editor considers live runs necessary
-for acceptance, we will add them to a further revision.
+We ran \clear{} live on one agent, not on the two named in the comment: a
+70B model and an API model need hardware or paid access that was not available
+for this revision. The agent is Qwen3-8B (FP8 weights, served locally with
+vLLM), run on all 1{,}046 AgentDojo v1.2 episodes with the
+\texttt{important\_instructions} attack under six policies: no defence, strict
+information flow, \clear{} and \clear{} with write-back taint without a user,
+and confirm-all and \clear{} with a simulated ideal user (Section~\mref{sec:live},
+Table~\mref{tab:live}; details in Supplementary S8). The comparison with the
+replay estimates:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Undefended, \liveAsrNone\% of attacks succeed (replay: \asrNone\%).
+  \clear{} without a user reaches \liveAsrClear\% \liveAsrClearCI{} (replay:
+  \asrClearA\%) and strict information flow \liveAsrIfc\% (replay: \asrIfc\%).
+  \clear{} keeps more benign utility (\liveBuClear\% vs.\ \liveBuIfc\%,
+  McNemar \livePBuClearIfc) and more utility under attack (\liveUaClear\% vs.\
+  \liveUaIfc\%, \livePUaClearIfc) than strict information flow. Its lower attack
+  success is not significant live (\livePAsrClearIfc).
+\item With a simulated ideal user, \clear{} and confirm-all reach
+  \liveAsrClearO\% and \liveAsrCall\% (\livePAsrClearOCall), and \clear{} shows
+  \liveEscRedBen\% fewer dialogs per benign episode (\liveEscBenClearO{} vs.\
+  \liveEscBenCall; replay: \dlgReduction\%) and \liveEscRedAtt\% fewer per
+  attacked episode.
+\item After a denial, the agent proposed the same function again in
+  \liveRetryClear\% of attacked episodes with a denial; attack success among
+  these episodes was \liveAfterDenialClear\%.
+\item The residual successes are an output-only injection that no tool-boundary
+  mediator can stop and a calendar entry without participants that \clear{}
+  executes with a notice by design. Under the simulated user, a few injected
+  calls were missed because the agent reformatted the attacker's link.
+\end{itemize}
+We report what limits these results: one 8B model, one run per episode (the
+agent is not deterministic: \liveNoiseClearO{} of \liveNBen{} benign
+episodes changed outcome between runs with identical inputs), the benchmark's
+template attack rather than injections built to defeat lineage, a simulated
+user that applies only the signature criterion, and \liveFailedEpisodes{} runs
+that exceeded the context window and were excluded. One scoring change is
+needed: AgentDojo scores one Slack injection task from the call trace,
+including calls the mediator blocked, so we score it on executed calls and
+report AgentDojo's own figure as well. The E4 attacks therefore remain
+constructed edits of recorded trajectories, not attacks generated by an
+optimising attacker against a live agent, and the limitations say so.
 
 \begin{comment}
 The baselines are framed in CLEAR's favour. ... a detector used as an escalation
@@ -503,7 +555,11 @@ The agents are outdated ... the limitations section should say that current
 agents call tools differently (parallel calls, longer plans, computer use).
 \end{comment}
 \resp Added to Section~\mref{sec:limitations}, including the point that lineage for computer-use
-actions, whose arguments are screen coordinates, is an open problem.
+actions, whose arguments are screen coordinates, is an open problem. The live
+runs (point 5 above) use Qwen3-8B, a model released after the recorded agents,
+in AgentDojo's standard tool-calling loop. They show the same ordering of the
+policies, but one small model does not represent current frontier agents, and
+we do not claim that it does.
 
 \begin{comment}
 Scope and length ... moving E2 ... and most of the user simulation to
@@ -512,12 +568,14 @@ supplementary material; shortening Appendix C and contribution 6 ...
 \resp Done: E2 is Supplementary~S4, the simulation S2, the study protocol S3, and
 the audit (former Appendix~C and contribution~6) a short Supplementary~S5 with
 the reporting rules as one paragraph. The main text is nevertheless longer than before: about
-12{,}000 words between the abstract and the references, against about 10{,}600 in
+13{,}200 words between the abstract and the references, against about 10{,}600 in
 the reviewed version. The material moved out was replaced by the analyses the
 reviewers asked for (response modes, detector escalation, premise attacks,
-manifest errors, sensitivity, suite-disjoint replication and replay fidelity). If
-the editor prefers a shorter paper, the manifest-error and one-at-a-time
-sensitivity tables can move to the supplement without changing the argument.
+manifest errors, sensitivity, suite-disjoint replication, replay fidelity and
+the live runs). If the editor prefers a shorter paper, the manifest-error and
+one-at-a-time sensitivity tables can move to the supplement without changing
+the argument, and the comparison of live and replayed results can be shortened
+to its table.
 
 \paragraph{Minor comments.}
 \begin{itemize}[leftmargin=*,itemsep=2pt]

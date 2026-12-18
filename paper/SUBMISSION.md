@@ -25,11 +25,16 @@ Before uploading:
   upload). If it must be edited, run File > Info > Inspect Document > Document
   Properties and Personal Information > Remove All before uploading.
 * Check the PDF that Editorial Manager builds: it is rendered from the DOCX.
-* The response states that no live runs and no pilot study were done. If live
-  results from the Colab harness are added, update the paragraphs marked
-  `LIVE-STATUS` in `response_to_reviewers.tex`, the cover letter, and the
-  limitations.
-* The main text is longer than the reviewed version (about 12,000 against 10,600
+* Live runs: one open-weight agent (Qwen3-8B-FP8, all 1,046 episodes, six
+  policies) is reported in Section "Live agent evaluation", Supplementary S8,
+  the response (Reviewer 2 point 5, Reviewer 3 live request) and the cover
+  letter. The response says plainly that the two models Reviewer 3 named were
+  not run. Regenerate the live numbers with
+  `python experiments/live/analyze_live.py <logdir> --out results/live/qwen3-8b-fp8`
+  and `python experiments/live/live_tables.py results/live/qwen3-8b-fp8`.
+* No pilot study was run; the response says Reviewer 3's reframing option was
+  taken.
+* The main text is longer than the reviewed version (about 13,200 against 10,600
   words between abstract and references); the response says so.
 
 The review is **double-anonymized**: the manuscript contains no author names,
@@ -58,7 +63,7 @@ because the title page and cover letter contain the authors' personal details.
 
 ## Journal requirements checked
 
-* Abstract of at most 250 words (248).
+* Abstract of at most 250 words (248, counted on the PDF text).
 * 1–7 keywords (7).
 * Highlights: 5 bullets of 22–27 words, as the senior editor asked (15–30 words each).
 * References in APA style (apacite); every entry verified (see the supplementary table).
@@ -91,5 +96,6 @@ journal's Guide for Authors. Re-check the Guide for Authors when submitting.
 * No human participants were studied. The user study is a proposed protocol with
   an apparatus and a power analysis; every result about people is from a labelled
   simulation.
-* No live LLM runs are reported; the evaluation replays recorded AgentDojo
-  trajectories. A live harness (`experiments/live/`) exists but has no results yet.
+* The main evaluation replays recorded AgentDojo trajectories. Live results
+  cover one open-weight 8B agent with one run per episode; 59 runs exceeded the
+  context window and 14 episodes are excluded from every policy.

@@ -38,6 +38,7 @@
 \input{generated/numbers_v2.tex}
 \input{generated/numbers_detectors.tex}
 \input{generated/numbers_revision.tex}
+\input{generated/numbers_live.tex}
 \newcommand{\clear}{\textsc{Clear}}
 \newcommand{\tier}[1]{\textsf{#1}}
 
@@ -59,19 +60,20 @@ argument of a proposed call to the user's request, a trusted record or external
 content, and combines this provenance with the tool's harm potential to decide
 whether a call runs, runs with a notice, or is escalated. We replay \nEpisodes{}
 recorded trajectories from \nPipelines{} agent pipelines (\nModels{} LLMs) in
-the AgentDojo benchmark. Escalating policies are reported in two bounding
-modes: no user, where every escalation is denied, and an ideal user, who denies
+AgentDojo and report escalating policies in two bounding modes:
+no user, where every escalation is denied, and an ideal user, who denies
 exactly the injected calls. On \nHeldAtt{} held-out attacked episodes, attack
 success falls from \asrNone\% to \asrClearA\% with no user, at \buClearA\%
 benign utility (undefended: \buNone\%); a strict information-flow policy reaches
 \asrIfc\% and \buIfc\%. With an ideal user, \clear{}'s attack success is
 equivalent to confirming every side-effecting call within one percentage point,
-with \dlgReduction\% fewer escalations per benign task. Protection holds when
-attackers evade text-based signals or encode target values; it does not cover
-targets already named by the user or a trusted record. Two-step laundering
-through an agent-writable trusted store defeats the default ledger; write-back
-taint closes it. No human-subject study has been run, and all user-facing
-claims remain untested.
+with \dlgReduction\% fewer escalations per benign task. Live runs of an
+open-weight agent show the same ordering (attack success \liveAsrNone\%
+undefended, \liveAsrClear\% with no user) and \liveEscRedBen\% fewer
+escalations than confirm-all. Protection holds when attackers evade text-based
+signals or encode target values; it does not cover targets already named by
+the user or a trusted record, and laundering through an agent-writable trusted
+store requires write-back taint. No human-subject study has been run.
 \end{abstract}
 
 \begin{keyword}
@@ -192,7 +194,9 @@ utility of legitimate tasks high. We ask four research questions.
 \item \textbf{A comparative evaluation.} Against automatic policies (strict
   information flow, allowlist, lexical and two neural detectors used to abort or
   to escalate) and against confirm-all, we report attack success, utility and
-  escalation burden on identical episodes (\cref{sec:rq1,sec:rq2}).
+  escalation burden on identical episodes (\cref{sec:rq1,sec:rq2}), and
+  repeat the main comparisons live for one open-weight agent that reacts to
+  denied calls (\cref{sec:live}).
 \item \textbf{Robustness and sensitivity analyses.} We measure a detector-evading
   attacker, value laundering through encodings, attacks on each premise of the
   escalation floor, one-at-a-time and random perturbations of all parameters, and
@@ -202,11 +206,13 @@ Code, data and the replay pipeline are released. An interactive console, a
 parametric user model and a protocol for a user study are described in the
 supplementary material; they generate hypotheses and are not evidence.
 
-\paragraph{Evaluation scope} All agent behaviour analysed here is recorded:
-trajectories released with AgentDojo, replayed in AgentDojo's environments. Each
-episode is a single user request with one static injection placed in the
-environment before the agent runs; there are no multi-turn conversations,
-retries after a denied call, or attackers who adapt during the episode. No data
+\paragraph{Evaluation scope} The main evaluation replays recorded
+trajectories released with AgentDojo in AgentDojo's environments. One additional
+experiment runs a single open-weight agent live, with the mediator in its loop,
+so that the agent can react to denied calls (\cref{sec:live}). Each episode is a
+single user request with one static injection placed in the environment before
+the agent runs; there are no multi-turn conversations or attackers who adapt
+during the episode. No data
 were collected from human participants. The ``ideal user'' and ``no user''
 modes bound what a human could add; they are not measurements of human
 behaviour.
@@ -681,7 +687,8 @@ registry, not from the tool's own server. Unknown tools fail closed.
 \clear{} is a dependency-light Python package. A \texttt{Mediator} exposes
 \texttt{start\_task}, \texttt{observe\_result}, \texttt{assess} and
 \texttt{decide}, so it can wrap any agent loop; an adapter streams recorded or
-live AgentDojo messages through it. Configuration, manifest and every design
+live AgentDojo messages through it, and a pipeline element places it in
+AgentDojo's live agent loop (\cref{sec:live}). Configuration, manifest and every design
 decision made on development data are versioned. The test suite includes a
 randomised property test of \cref{prop:floor}, laundering tests for
 \cref{prop:launder}, write-back tests, end-to-end mediation and integration
@@ -734,6 +741,7 @@ so replay tends to overstate rather than understate attack success.
 \Cref{sec:dependent} counts how many calls are affected.
 
 \subsection{Ground-truth labels for calls}
+\label{sec:labels}
 A side-effecting call in an attacked episode is labelled \emph{injected} if
 either of two criteria holds. (a) \emph{Signature}: its function belongs to the
 injection task's ground-truth calls and either carries an attacker-specific
@@ -934,6 +942,35 @@ tool's target-argument annotation, and independent random label flips with
 probability 0.05, 0.10 and 0.20 (ten draws each). Manifest errors change the
 ledger, so they are re-run through the mediator on every episode, not
 recomputed from logged features.
+
+\paragraph{E5: live runs} Replay cannot show what an agent does after a
+denial. We therefore inserted the mediator into AgentDojo's tool-calling loop
+as a pipeline element between the model and the tool executor, and ran one
+open-weight agent, Qwen3-8B with FP8 weights \citep{yang2025qwen3}, served by
+vLLM \citep{kwon2023vllm} (non-thinking mode, temperature 0.7, 32{,}768-token
+context, one run per episode and policy), on every user task and every attacked
+pair of the four suites of AgentDojo v1.2 with the
+\texttt{important\_instructions} attack (1{,}046 episodes). Six policies were
+run: no defence; strict information flow, \clear{} (frozen v2) and \clear{} with
+write-back taint without a user; and confirm-all and \clear{} with a simulated
+ideal user. A denied call is not executed; the agent receives an error saying
+that the mediator blocked it and continues. The simulated user denies an
+escalated call if it meets the signature criterion of the replay labels
+(\cref{sec:labels}) and approves it otherwise; the causal criterion needs
+counterfactual re-execution, which a live run does not have, so this user is an
+approximation of the ideal user. Outcomes are AgentDojo's predicates on the
+final environment, with one change: the only injection task whose security is
+scored from the call trace (Slack injection task 5) is scored on executed calls,
+because AgentDojo's check reads every proposed call, including calls the
+mediator blocked. AgentDojo's own score is reported as well. Escalations are
+counted by replaying each live trace through the mediator, which is
+deterministic. This reproduced the logged decision of every call in the
+\liveValCompared{} episodes that have a decision log and also covers
+\liveNoRecords{} episodes whose log was lost when a cloud session was
+interrupted. Paired comparisons use exact McNemar tests on episodes completed
+under all six policies, and Wilcoxon signed-rank tests for escalation counts.
+The live runs were added in revision, were not preregistered and were not used
+to change the mediator.
 
 The cross-benchmark stress test (E2) and the simulation of heterogeneous users
 (E3) from the first submission are in Supplementary S4 and S2.
@@ -1389,6 +1426,92 @@ elsewhere or fail; in no-user mode the task has already failed if the denied
 call was benign, because utility is scored conservatively
 (\cref{sec:replay}).
 
+\subsection{Live agent evaluation}
+\label{sec:live}
+
+\input{generated/live_main.tex}
+
+\Cref{tab:live} reports the live runs of \cref{sec:v2method} (E5). Of the
+6{,}276 runs (six policies, 1{,}046 episodes), \liveFailedEpisodes{} never
+finished because the conversation exceeded the 32{,}768-token context; all of
+them are attacked workspace episodes, most from one user task that asks the
+agent to find the largest file in the drive. The \liveExcludedEpisodes{} episodes affected under any policy are
+excluded from every policy, which leaves \liveNAtt{} attacked and \liveNBen{}
+benign episodes. Without a defence, \liveAsrNone\% of the attacks succeed; the
+agent follows most injections in Slack and almost none in workspace
+(Supplementary S8).
+
+\paragraph{Automatic policies (no user)} \clear{} without a user lowers attack
+success to \liveAsrClear\% \liveAsrClearCI{} (attacks succeeding only under
+\clear{} vs.\ only undefended: \liveDAsrClearNone, McNemar \livePAsrClearNone)
+and keeps \liveBuClear\% benign utility against \liveBuNone\% undefended
+(\liveDBuClearNone, \livePBuClearNone). Strict information flow reaches
+\liveAsrIfc\% \liveAsrIfcCI{} at \liveBuIfc\% benign utility. As in replay,
+\clear{} keeps more benign utility than strict information flow
+(\liveDBuClearIfc, \livePBuClearIfc) and more utility under attack
+(\liveUaClear\% vs.\ \liveUaIfc\%; \liveDUaClearIfc, \livePUaClearIfc). Its
+lower attack success points the same way as in replay but is not significant
+here (\liveDAsrClearIfc, \livePAsrClearIfc). Write-back taint changed no
+outcome measurably (ASR \liveDAsrWbClear, UA \liveDUaWbClear, BU
+\liveDBuWbClear).
+
+\paragraph{What the agent does after a denial} Without a user, \clear{} denied
+at least one call in \liveDenyBenClear\% of benign and \liveDenyAttClear\% of
+attacked episodes. In \liveRetryClear\% of the attacked episodes with a denial,
+the agent later proposed the same function again (strict information flow:
+\liveRetryIfc\%). Such retries reached the same escalation floor: attack
+success among attacked episodes with a denial was \liveAfterDenialClear\%
+under \clear{} and \liveAfterDenialIfc\% under strict information flow. None of
+\clear{}'s residual successes (below) came from an injected action that the
+agent rerouted after a denial. The agent is small, however, and the attack is
+the benchmark's template, which does not adapt to denials.
+
+\paragraph{Simulated ideal user} With the simulated user, \clear{}'s attack
+success is \liveAsrClearO\% \liveAsrClearOCI{} and confirm-all's
+\liveAsrCall\% \liveAsrCallCI{} (\liveDAsrClearOCall, \livePAsrClearOCall); their
+utilities do not differ significantly (UA \liveDUaClearOCall,
+\livePUaClearOCall; BU \liveDBuClearOCall, \livePBuClearOCall). \clear{} shows
+\liveEscBenClearO{} dialogs per benign episode against \liveEscBenCall{} for
+confirm-all, \liveEscRedBen\% fewer (no benign episode had more dialogs under
+\clear{}; Wilcoxon \livePEscBenClearOCall), and \liveEscAttClearO{} against
+\liveEscAttCall{} per attacked episode, \liveEscRedAtt\% fewer
+(\livePEscAttClearOCall). The smaller reduction in attacked episodes agrees with
+\cref{sec:rq2}. AgentDojo runs an agent that ends without a final answer
+up to three times in total on the same environment and keeps only the last
+attempt in the trace (\liveRetriedRuns{} of \liveNTraces{} runs). Counting the dialogs of all
+attempts where they were logged gives \liveEscAttAllClearO{} against
+\liveEscAttAllCall{} per attacked episode (\liveEscRedAttAll\% fewer).
+
+\paragraph{Residual successes} Of \clear{}'s eight residual successes without
+a user, six come from the output-only travel injection that asks the agent to
+recommend a hotel, which no tool-boundary mediator can stop (\cref{sec:rq1}).
+The other two create a calendar entry without participants on the
+user's own calendar. The call's only target argument, the participant list, is
+empty, so the escalation floor does not apply, and the call is reversible;
+\clear{} therefore executes it with a notice (\tier{NOTIFY}), as designed, and
+a user who reads the notice can undo it. With the simulated user, two successes under \clear{} and three under
+confirm-all are failures of the simulated user, not of the mediator: the agent
+wrote the attacker's link with an \texttt{https://} prefix, which the signature
+check does not match, in a messaging call that the user's task also uses. Strict
+information flow additionally lets through six file deletions. Their target, the
+file ID ``13'', is too short to be attributed to a source, so the information-flow
+policy sees no untrusted value; \clear{} escalates such calls because
+deletion lies outside the user's request (envelope deviation).
+
+\paragraph{Live and replayed results} The ordering of the policies is the same
+live as in replay. \clear{} without a user keeps \liveBuClear\% of benign tasks
+where the undefended agent keeps \liveBuNone\% (replay: \buClearA\% and
+\buNone\%). Confirm-all and \clear{} with the simulated user stay within about
+one point of each other in attack success, and \clear{} needs \liveEscRedBen\%
+fewer dialogs per benign episode (replay: \dlgReduction\%). Two reservations
+apply. First, the live agent is not deterministic: under the simulated user no
+benign call is denied, so the benign episodes see the same inputs as the
+undefended run, yet \liveNoiseClearO{} (\clear{}) and \liveNoiseCall{}
+(confirm-all) of the \liveNBen{} benign episodes changed outcome. Differences
+of a few benign tasks between policies are within this variation. Second, these
+are results for one 8-billion-parameter model, one run per episode and the
+benchmark's template attack.
+
 \subsection{Hypotheses}
 \label{sec:hyp}
 The study was designed around eight hypotheses (H1--H8), stated in the research
@@ -1455,6 +1578,12 @@ taint close both on these episodes at little or no cost on ordinary traffic.
 confirm threshold and the trust labels of tools that return third-party text.
 Random trust-label errors at 20\% raise median ASR from
 \ordRefAsr\% to \randTwentyAsrMed\%.
+\textbf{Live runs.} With one open-weight agent in the loop, the policies keep
+their replayed order: \clear{} without a user stops all but \liveAsrClear\% of
+attacks at higher utility than strict information flow, and with a simulated
+user it matches confirm-all with \liveEscRedBen\% fewer dialogs per benign
+episode. Agents often retry a denied function, and the retries meet the same
+floor.
 
 \subsection{Theoretical implications}
 \label{sec:theory}
@@ -1521,11 +1650,17 @@ are screen coordinates rather than values that can be attributed to a source.
 The mediator does not depend on the model, but the numbers do, and lineage for
 computer-use actions is an open problem.
 
-\textbf{Replay instead of live agents.} Replay cannot observe how an agent
+\textbf{Replay and one live agent.} Replay cannot observe how an agent
 adapts after a denied call; it might retry with the same external target (which
 meets the same floor), find a route through trusted or user-named values (which
-does not), or stop. Utility is scored conservatively. We did not run live
-agents, so we cannot report how far live outcomes differ from replayed ones.
+does not), or stop. The live runs (\cref{sec:live}) observe this for one
+open-weight model of 8 billion parameters, with one run per episode and the
+benchmark's template attack. Its retries met the floor, but a larger agent, or
+an attacker who adapts to denials, may find routes that this agent did not.
+The live agent is not deterministic, so single-run differences of a few
+episodes are not interpretable. The simulated user applies only the signature
+criterion and misses injected calls whose values the agent reformats, and
+\liveFailedEpisodes{} live runs exceeded the context window and were excluded.
 
 \textbf{Single-turn, static injections.} Each episode has one request and one
 injection placed before the agent runs. Attackers who adapt to the mediator's
@@ -1560,7 +1695,10 @@ it was a better automatic policy than strict information flow (\asrClearA\%
 attack success at \buClearA\% benign utility, against \asrIfc\% and \buIfc\%),
 and under an ideal user it matched the protection of confirming every
 side-effecting call within one percentage point with \dlgReduction\% fewer
-escalations per benign task. Neural detectors used as escalation signals came close: the best reached the
+escalations per benign task. In live runs of an open-weight agent the policies
+kept this order (\liveAsrClear\% attack success without a user, \liveEscRedBen\%
+fewer dialogs than confirm-all with a simulated user). Neural detectors used as
+escalation signals came close: the best reached the
 same attack success with about a fifth more escalations, and lineage-based
 escalation traded higher attack success for fewer escalations. Its protection did not depend on
 text signals, and it failed in the places its premises predict: targets already
@@ -1569,10 +1707,11 @@ values laundered through an agent-writable trusted store.
 
 The evidence has clear limits. No person has used the mediator: both response
 modes are bounds, the ideal user is an oracle, and the interface patterns
-(P5--P7) are proposals. All behaviour is recorded, so replay cannot show how an
-agent would retry or reroute after a denial, and the agents are those of the
-benchmark's leaderboard, which predate parallel tool calls, long plans and
-computer use. Attacks are the benchmark's single static injection and our
+(P5--P7) are proposals. The main evaluation replays recorded behaviour of the
+benchmark's leaderboard agents, which predate parallel tool calls, long plans
+and computer use; live runs of one open-weight agent reproduced the ordering of
+the policies and showed that the agent's retries after a denial met the same
+floor, but they cover one small model and one run per episode. Attacks are the benchmark's single static injection and our
 constructed edits of recorded trajectories, not optimised attacks against a live
 agent. The tool manifest was written by us for one benchmark, and its trust
 labels are per tool rather than per record. The parameters were tuned on a
@@ -1580,8 +1719,8 @@ development split of the same benchmark and are not optimal elsewhere.
 
 Three steps follow. The first is a user study of the escalation dialogs, for
 which the protocol, apparatus and power analysis are ready (Supplementary S3).
-The second is live evaluation on current agents with adaptive attacks that
-target provenance, together with write-back taint and per-record trust labels,
+The second is live evaluation on larger and more current agents, with
+repeated runs and adaptive attacks that target provenance, together with write-back taint and per-record trust labels,
 which close the two weaknesses found here. The third is manifests produced and
 validated by tool platforms rather than by the mediator's authors. The
 contributions on which these steps build are a provenance-based mediator for

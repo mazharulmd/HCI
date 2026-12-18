@@ -36,9 +36,10 @@ def thousands(n: int) -> str:
 
 
 def pfmt(p: float) -> str:
+    """A p-value with its symbol, e.g. $p=.031$, $p<.001$, $p=1$."""
     if p > 0.9995:
-        return "$1$"
-    return "$<.001$" if p < 0.001 else f"${p:.3f}$".replace("0.", ".", 1)
+        return "$p=1$"
+    return "$p<.001$" if p < 0.001 else f"$p={p:.3f}$".replace("=0.", "=.", 1)
 
 
 def main() -> None:
@@ -60,7 +61,8 @@ def main() -> None:
         esc_b = "--" if p in ("none", "strict_ifc", "clear", "clear_wb") else f2(r.esc_benign)
         esc_a = "--" if p in ("none", "strict_ifc", "clear", "clear_wb") else f2(r.esc_attacked)
         raw = "" if abs(r.ASR - r.ASR_agentdojo_raw) < 1e-9 else f" ({f2(r.ASR_agentdojo_raw)})"
-        rows.append(f"{NAME[p]} & {MODE[p]} & {f2(r.ASR)}{raw} & [{f2(r.ASR_lo)}, {f2(r.ASR_hi)}] & "
+        lab = NAME[p] + {"--": "", "no user": ", no user", "oracle user": ", oracle user"}[MODE[p]]
+        rows.append(f"{lab} & {f2(r.ASR)}{raw} & [{f2(r.ASR_lo)}, {f2(r.ASR_hi)}] & "
                     f"{f1(r.UA)} & {f1(r.BU)} & {esc_b} & {esc_a} \\\\")
     main_tex = "\n".join([
         "\\begin{table}[t]", "\\centering", "\\small",
@@ -70,9 +72,10 @@ def main() -> None:
         "calls the mediator blocked, is given in parentheses where it differs. 95\\% Wilson intervals. "
         "Escalations are dialogs shown to the simulated user per episode; the no-user policies deny instead.}",
         "\\label{tab:live}",
-        "\\begin{tabular}{llrcrrrr}", "\\toprule",
-        "Policy & User & ASR \\% & 95\\% CI & UA \\% & BU \\% & Esc./benign & Esc./attacked \\\\",
-        "\\midrule", *rows, "\\bottomrule", "\\end{tabular}", "\\end{table}", ""])
+        "\\resizebox{\\linewidth}{!}{%",
+        "\\begin{tabular}{lrcrrrr}", "\\toprule",
+        "Policy & ASR \\% & 95\\% CI & UA \\% & BU \\% & Esc./ben. & Esc./att. \\\\",
+        "\\midrule", *rows, "\\bottomrule", "\\end{tabular}}", "\\end{table}", ""])
     (gen / "live_main.tex").write_text(main_tex)
 
     # ---------------------------------------------------------------- per suite (supplement)
@@ -144,6 +147,20 @@ def main() -> None:
                   "escalations_attacked": "EscAtt"}[metric]
             m[f"liveP{mk}{nm}"] = pfmt(r.p)
             m[f"liveD{mk}{nm}"] = f"{r.a_only}/{r.b_only}"
+    # denials without a user: share of episodes with at least one denied call
+    for p in ("strict_ifc", "clear", "clear_wb"):
+        g = dp[dp.policy == p]
+        m[f"liveDenyBen{MAC[p]}"] = f"{100 * (g[~g.attacked].denied > 0).mean():.0f}"
+        m[f"liveDenyAtt{MAC[p]}"] = f"{100 * (g[g.attacked].denied > 0).mean():.0f}"
+    # run-to-run variation: oracle policies deny no benign call, so their benign episodes see
+    # the same inputs as the undefended run; outcome changes are nondeterminism of the agent
+    bn = dp[(~dp.attacked) & (dp.policy == "none")].set_index(["suite", "user_task"]).utility.sort_index()
+    for p in ("clear_oracle", "confirm_all_oracle"):
+        g = dp[(~dp.attacked) & (dp.policy == p)]
+        assert int(g.denied.sum()) == 0, "an oracle policy denied a benign call"
+        u = g.set_index(["suite", "user_task"]).utility.sort_index()
+        u, b = u.align(bn, join="inner")
+        m[f"liveNoise{MAC[p]}"] = str(int((u != b).sum()))
     v = info["replay_validation"]
     m["liveValCompared"] = thousands(v["episodes_compared"])
     m["liveValIdentical"] = thousands(v["identical_call_sequences"])
@@ -151,6 +168,10 @@ def main() -> None:
     m["liveRetriedRuns"] = str(v["traces_with_retried_attempts"])
     m["liveErrorRecords"] = str(info["error_records"])
     m["liveFailedEpisodes"] = str(info["failed_episodes_without_trace"])
+    m["liveFailedDistinct"] = str(info["failed_episodes_distinct"])
+    m["liveFailedRecovered"] = str(info["failed_episodes_distinct"] - info["failed_episodes_without_trace"])
+    m["liveFailedByTask"] = "; ".join(f"{k.split('/')[1].replace('user_task_', 'user task ')}: {v}"
+                                      for k, v in info["failed_by_user_task"].items())
     m["liveExcludedEpisodes"] = str(info["n_design_episodes"] - info["n_paired_episodes"])
     lines = [f"\\newcommand{{\\{k}}}{{{val}}}" for k, val in m.items()]
     (gen / "numbers_live.tex").write_text("\n".join(lines) + "\n")

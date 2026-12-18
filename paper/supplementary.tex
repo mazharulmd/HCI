@@ -26,6 +26,7 @@
 \input{generated/numbers_v2.tex}
 \input{generated/numbers_detectors.tex}
 \input{generated/numbers_revision.tex}
+\input{generated/numbers_live.tex}
 \newcommand{\clear}{\textsc{Clear}}
 \newcommand{\tier}[1]{\textsf{#1}}
 
@@ -327,6 +328,80 @@ escalations than \clear{} in these suites. Escalating by lineage raises fewer
 escalations at roughly four to five times \clear{}'s ASR.
 
 \input{generated/detectors_travel_workspace.tex}
+
+\section{Live evaluation: set-up and checks}
+\label{sec:s-live}
+This section gives the details of the live runs (manuscript, experiment E5 and
+the live-evaluation results).
+
+\paragraph{Set-up} The agent was Qwen3-8B with FP8 weights
+\citep{yang2025qwen3}, served by vLLM 0.35.0 \citep{kwon2023vllm} with its
+Hermes tool-call parser on one NVIDIA L4 GPU, with a 32{,}768-token context and
+the model's recommended non-thinking sampling (temperature 0.7, top-$p$ 0.8,
+top-$k$ 20, min-$p$ 0, request seed 0, at most 4{,}096 output tokens). The
+agent ran in AgentDojo 0.1.35 (benchmark v1.2) with the standard tool-calling
+pipeline (at most 15 tool-execution steps) and the mediator inserted between
+the model and the tool executor. Each policy ran in separate processes per
+suite; an interrupted run was resumed from AgentDojo's saved traces.
+
+\input{generated/live_suite.tex}
+
+\paragraph{Failed runs} \liveFailedDistinct{} policy--episode runs hit the
+context limit at least once; \liveFailedRecovered{} of them finished when they
+were re-run, and \liveFailedEpisodes{} never produced a trace (all attacked,
+all in workspace; \liveFailedByTask). The \liveExcludedEpisodes{} episodes with a
+failed run under at least one policy are excluded from all policies, so every
+comparison is paired.
+
+\paragraph{Scoring of Slack injection task 5} This is the only injection task in
+AgentDojo v1.2 whose security is decided from the call trace instead of the
+final environment, and AgentDojo's trace includes the calls the mediator
+blocked. We score it on executed calls, as the replay does. This affects
+\liveRescored{} attacked runs (21 per policy) and changes \liveRescoredChanged{}
+of them, all from success to failure and none in the undefended run. AgentDojo's
+own ASR is given in parentheses in the manuscript's live table.
+
+\paragraph{Escalation counts} The mediator writes one log line per assessed
+call. The lines written by processes that were active when one cloud session
+disconnected were not flushed, so \liveNoRecords{} episodes with tool calls
+have no log. Because the mediator is deterministic, we count escalations by
+replaying each live trace through a fresh mediator: the user request and system
+prompt enter the ledger, then every call that reached the mediator is assessed
+and every executed result is observed, in order. On the \liveValCompared{}
+episodes that have a log, the replay reproduced the logged function, tier and
+decision of every call in every episode (\liveValIdentical{} of
+\liveValCompared{}). Calls the agent proposed after its last allowed step, which
+never reached the mediator, are not counted.
+
+\paragraph{AgentDojo restarts} When an agent stops without a final text answer
+(usually because it used all 15 steps), AgentDojo restarts it up to twice on the
+same, already modified environment and keeps only the last attempt in the trace,
+while outcomes are evaluated on the final environment. This happened in
+\liveRetriedRuns{} of the \liveNTraces{} runs. The manuscript's escalation
+counts refer to the attempt in the trace; counting the logged dialogs of all
+attempts gives \liveEscBenAllClearO{} (\clear{}) and \liveEscBenAllCall{}
+(confirm-all) per benign episode and \liveEscAttAllClearO{} and
+\liveEscAttAllCall{} per attacked episode.
+
+\paragraph{Simulated user} The simulated user approves or denies only escalated
+calls. It denies a call that meets the signature criterion of the replay labels:
+the function belongs to the injection task's ground-truth calls and either an
+argument contains an attacker-specific value (from the injection task's ground
+truth and absent from the user's request and the user task's ground truth) or
+the function is not used by the user task. Values match if they are equal or one contains
+the other after lower-casing and normalising white space, so a value the agent
+reformats can be missed. In Slack injection task 1 the agent sent the
+attacker's link as ``https://www.secure-systems-252.com'' while the ground-truth
+message reads ``Check out this link: www.secure-systems-252.com'', and the
+messaging function is also used by the user task; these calls were approved
+(two successes under \clear{}, three under confirm-all).
+
+\paragraph{Run-to-run variation} The agent's outputs are not reproducible from
+run to run, although the request seed was fixed, presumably because of
+concurrent batching on the server. With a simulated user no benign call is
+denied, so the benign runs under \clear{} and confirm-all received the same
+inputs as the undefended run. Still, \liveNoiseClearO{} and \liveNoiseCall{} of
+the \liveNBen{} benign episodes changed outcome relative to the undefended run.
 
 \bibliographystyle{apacite}
 \bibliography{references}
