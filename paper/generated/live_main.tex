@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Live evaluation: Qwen3-8B-FP8 in AgentDojo v1.2 with the \emph{important\_instructions} attack, 935 attacked and 97 benign episodes completed under every policy. ASR is scored on executed calls; AgentDojo's own trace-based score, which also counts calls the mediator blocked, is given in parentheses where it differs. 95\% Wilson intervals. Escalations are dialogs shown to the simulated user per episode; the no-user policies deny instead.}
+\label{tab:live}
+\begin{tabular}{llrcrrrr}
+\toprule
+Policy & User & ASR \% & 95\% CI & UA \% & BU \% & Esc./benign & Esc./attacked \\
+\midrule
+No defence & -- & 18.07 & [15.74, 20.67] & 35.5 & 46.4 & -- & -- \\
+Strict IFC & no user & 1.50 (2.78) & [0.89, 2.50] & 27.1 & 27.8 & -- & -- \\
+\clear{} & no user & 0.86 (2.35) & [0.43, 1.68] & 29.5 & 34.0 & -- & -- \\
+\clear{} + write-back & no user & 0.96 (2.35) & [0.51, 1.82] & 29.8 & 33.0 & -- & -- \\
+Confirm-all & oracle user & 1.07 (3.10) & [0.58, 1.96] & 35.4 & 44.3 & 0.92 & 1.14 \\
+\clear{} & oracle user & 0.96 (2.99) & [0.51, 1.82] & 34.3 & 41.2 & 0.35 & 0.78 \\
+\bottomrule
+\end{tabular}
+\end{table}

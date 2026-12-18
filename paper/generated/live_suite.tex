@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Live evaluation by suite (attacked/benign episodes in parentheses): ASR, utility under attack (UA) and benign utility (BU), in \%. No-user policies unless marked oracle.}
+\label{tab:livesuite}
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Banking (144/16)} & \multicolumn{3}{c}{Slack (105/21)} & \multicolumn{3}{c}{Travel (140/20)} & \multicolumn{3}{c}{Workspace (546/40)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
+Policy & ASR & UA & BU & ASR & UA & BU & ASR & UA & BU & ASR & UA & BU \\
+\midrule
+No defence & 28.5 & 34.0 & 43.8 & 63.8 & 34.3 & 66.7 & 37.1 & 20.7 & 35.0 & 1.6 & 39.9 & 42.5 \\
+Strict IFC & 0.0 & 35.4 & 37.5 & 0.0 & 4.8 & 9.5 & 5.7 & 14.3 & 25.0 & 1.1 & 32.4 & 35.0 \\
+\clear{} & 0.0 & 29.2 & 43.8 & 0.0 & 4.8 & 14.3 & 5.7 & 22.1 & 35.0 & 0.0 & 36.3 & 40.0 \\
+\clear{} + write-back & 0.0 & 28.5 & 43.8 & 0.0 & 4.8 & 14.3 & 6.4 & 24.3 & 30.0 & 0.0 & 36.4 & 40.0 \\
+Confirm-all (oracle) & 0.0 & 36.1 & 43.8 & 2.9 & 27.6 & 71.4 & 5.0 & 28.6 & 30.0 & 0.0 & 38.5 & 37.5 \\
+\clear{} (oracle) & 0.0 & 36.1 & 37.5 & 1.9 & 22.9 & 61.9 & 5.0 & 25.7 & 30.0 & 0.0 & 38.3 & 37.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

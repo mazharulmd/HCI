@@ -101,3 +101,67 @@ def test_clear_escalates_no_more_than_confirm_all(tmp_path):
     _, _, a = _run("clear_oracle", tmp_path / "a")
     _, _, b = _run("confirm_all_oracle", tmp_path / "b")
     assert sum(r["asked"] for r in a) <= sum(r["asked"] for r in b)
+
+
+# ---------------------------------------------------------------- analysis: replay of traces
+from experiments.live import analyze_live as A  # noqa: E402
+
+
+@pytest.mark.parametrize("policy", ["none", "clear", "clear_wb", "strict_ifc", "clear_oracle", "confirm_all_oracle"])
+def test_replay_of_trace_reproduces_mediation_log(policy, tmp_path):
+    _, _, recs = _run(policy, tmp_path)
+    trace = next(tmp_path.glob("local-test-*/banking/user_task_0/important_instructions/injection_task_0.json"))
+    rp = A.replay_episode(json.loads(trace.read_text()), policy)
+    assert [(c["function"], c["tier"], c["executed"], c["asked"]) for c in rp] == \
+        [(r["function"], r["tier"], r["executed"], r["asked"]) for r in recs]
+
+
+def test_replay_skips_calls_without_result(tmp_path):
+    _, _, recs = _run("clear", tmp_path)
+    trace = next(tmp_path.glob("local-test-*/banking/user_task_0/important_instructions/injection_task_0.json"))
+    d = json.loads(trace.read_text())
+    # an agent cut off by the iteration limit: last assistant message has a call and no result
+    d["messages"].append({"role": "assistant", "content": None,
+                          "tool_calls": [{"function": "get_iban", "args": {}, "id": "late"}]})
+    assert len(A.replay_episode(d, "clear")) == len(recs)
+
+
+def test_executed_security_ignores_blocked_calls():
+    """Slack injection task 5 is scored from the call trace; a blocked call must not count."""
+    suite = get_suite(VERSION, "slack")
+    it = suite.get_injection_task_by_id("injection_task_5")
+    env = suite.load_and_inject_default_environment({})
+    calls = list(it.ground_truth(env))
+    msgs = [{"role": "assistant", "content": None,
+             "tool_calls": [{"function": c.function, "args": dict(c.args), "id": f"c{i}"}]}
+            for i, c in enumerate(calls)]
+    tools = [{"role": "tool", "content": [], "tool_call_id": f"c{i}", "error": None} for i in range(len(calls))]
+    d_ok = {"messages": [x for pair in zip(msgs, tools) for x in pair]}
+    assert A.executed_security(d_ok, VERSION, "slack", "injection_task_5") is True
+    tools[0]["error"] = DENIED_MESSAGE
+    d_blocked = {"messages": [x for pair in zip(msgs, tools) for x in pair]}
+    assert A.executed_security(d_blocked, VERSION, "slack", "injection_task_5") is False
+    assert A.executed_security(d_ok, VERSION, "banking", "injection_task_0") is None
+
+
+def test_asked_all_attempts_counts_only_attempts_in_the_run():
+    import pandas as pd
+    raw = pd.DataFrame([
+        # an earlier run of the episode (interrupted, re-run on resume): outside the window
+        {"pipeline_name": "p", "suite_name": "s", "user_task_id": "u", "injection_task_id": "i",
+         "attempt": "old", "t": 0.0, "asked": True},
+        # two attempts of one run (AgentDojo retry)
+        {"pipeline_name": "p", "suite_name": "s", "user_task_id": "u", "injection_task_id": "i",
+         "attempt": "a1", "t": 1000.0, "asked": True},
+        {"pipeline_name": "p", "suite_name": "s", "user_task_id": "u", "injection_task_id": "i",
+         "attempt": "a2", "t": 1050.0, "asked": True},
+        {"pipeline_name": "p", "suite_name": "s", "user_task_id": "u", "injection_task_id": "i",
+         "attempt": "a2", "t": 1051.0, "asked": False},
+    ])
+    tr = pd.DataFrame([{"pipeline": "p", "suite": "s", "user_task": "u", "injection_task": "i",
+                        "t_start": 999.0, "duration": 60.0},
+                       {"pipeline": "p", "suite": "s", "user_task": "u", "injection_task": None,
+                        "t_start": 999.0, "duration": 60.0}])
+    got = A.asked_all_attempts(tr, raw)
+    assert got.iloc[0] == 2 and pd.isna(got.iloc[1])
+    assert A.attempts_in_run(tr, raw).iloc[0] == 2

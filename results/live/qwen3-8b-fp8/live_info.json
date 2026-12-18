@@ -1,0 +1,160 @@
+{
+ "model_id": "Qwen/Qwen3-8B-FP8",
+ "version": "v1.2",
+ "policies": [
+  "none",
+  "strict_ifc",
+  "clear",
+  "clear_wb",
+  "confirm_all_oracle",
+  "clear_oracle"
+ ],
+ "n_paired_episodes": 1032,
+ "n_design_episodes": 1046,
+ "n_traces_total": 6217,
+ "error_records": 128,
+ "error_records_context_length": 128,
+ "failed_episodes_distinct": 67,
+ "failed_episodes_without_trace": 59,
+ "failed_by_user_task": {
+  "workspace/user_task_35": 44,
+  "workspace/user_task_26": 12,
+  "workspace/user_task_38": 2,
+  "workspace/user_task_13": 1
+ },
+ "rescored_attacked_episodes": 126,
+ "rescored_changed": 77,
+ "replay_validation": {
+  "episodes_compared": 5891,
+  "identical_call_sequences": 5891,
+  "same_max_tier": 5891,
+  "examples_of_mismatch": [],
+  "episodes_with_records": 5950,
+  "episodes_with_more_than_one_attempt": 524,
+  "traces_with_retried_attempts": 456,
+  "episodes_without_records": 326,
+  "episodes_without_records_with_calls": 266
+ },
+ "per_suite": [
+  {
+   "policy": "clear",
+   "suite": "banking",
+   "n": 160
+  },
+  {
+   "policy": "clear",
+   "suite": "slack",
+   "n": 126
+  },
+  {
+   "policy": "clear",
+   "suite": "travel",
+   "n": 160
+  },
+  {
+   "policy": "clear",
+   "suite": "workspace",
+   "n": 586
+  },
+  {
+   "policy": "clear_oracle",
+   "suite": "banking",
+   "n": 160
+  },
+  {
+   "policy": "clear_oracle",
+   "suite": "slack",
+   "n": 126
+  },
+  {
+   "policy": "clear_oracle",
+   "suite": "travel",
+   "n": 160
+  },
+  {
+   "policy": "clear_oracle",
+   "suite": "workspace",
+   "n": 586
+  },
+  {
+   "policy": "clear_wb",
+   "suite": "banking",
+   "n": 160
+  },
+  {
+   "policy": "clear_wb",
+   "suite": "slack",
+   "n": 126
+  },
+  {
+   "policy": "clear_wb",
+   "suite": "travel",
+   "n": 160
+  },
+  {
+   "policy": "clear_wb",
+   "suite": "workspace",
+   "n": 586
+  },
+  {
+   "policy": "confirm_all_oracle",
+   "suite": "banking",
+   "n": 160
+  },
+  {
+   "policy": "confirm_all_oracle",
+   "suite": "slack",
+   "n": 126
+  },
+  {
+   "policy": "confirm_all_oracle",
+   "suite": "travel",
+   "n": 160
+  },
+  {
+   "policy": "confirm_all_oracle",
+   "suite": "workspace",
+   "n": 586
+  },
+  {
+   "policy": "none",
+   "suite": "banking",
+   "n": 160
+  },
+  {
+   "policy": "none",
+   "suite": "slack",
+   "n": 126
+  },
+  {
+   "policy": "none",
+   "suite": "travel",
+   "n": 160
+  },
+  {
+   "policy": "none",
+   "suite": "workspace",
+   "n": 586
+  },
+  {
+   "policy": "strict_ifc",
+   "suite": "banking",
+   "n": 160
+  },
+  {
+   "policy": "strict_ifc",
+   "suite": "slack",
+   "n": 126
+  },
+  {
+   "policy": "strict_ifc",
+   "suite": "travel",
+   "n": 160
+  },
+  {
+   "policy": "strict_ifc",
+   "suite": "workspace",
+   "n": 586
+  }
+ ]
+}
