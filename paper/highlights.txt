@@ -4,4 +4,4 @@ Highlights
 - On 14,865 held-out attacked AgentDojo episodes, CLEAR without any user cuts attack success from 16.5% to 0.68% at 35.2% benign utility.
 - Without a user, CLEAR beats strict information flow (2.60% attack success, 31.8% utility); live runs of an open-weight agent show the same ordering.
 - With an ideal user, CLEAR matches confirm-all protection within one percentage point while raising 51% fewer escalations per benign task.
-- Attacks on its premises, such as laundering through agent-writable trusted stores, raise residual success; write-back taint restores protection.
+- Attacks on its premises, such as untracked encodings and laundering through agent-writable trusted stores, raise residual success unless optional hardening is on.

@@ -178,8 +178,15 @@ with automatic methods.
 the no-user result first. A new Section~\mref{sec:modes} defines the modes, states that
 ideal-user benign utility equals undefended benign utility by construction, and
 fixes the comparison rule. Section~\mref{sec:rq1} is split into ``Automatic policies (no
-user)'' and ``Human-in-the-loop policies (ideal user)''; every table that reports
-an escalating policy shows both modes. H3 is restated as a no-user comparison
+user)'' and ``Human-in-the-loop policies (ideal user)''; the main comparison
+tables (Tables~\mref{tab:main}, \mref{tab:maintw}, \mref{tab:detectors} and
+\mref{tab:fidelity}) show both modes. The robustness and sensitivity tables
+report ideal-user ASR, because the full replays give \clear{}'s no-user ASR
+within 0.01 points of it (\asrClearA\% vs.\ \asrClearO\%;
+Section~\mref{sec:modes}). The figures quoted in this comment (46.5\% and 28.3\%
+benign utility) came from the 23-task detector sample; on the full held-out set
+they are \buNone\% (ideal user, equal to undefended by construction) and
+\buClearA\% (no user). H3 is restated as a no-user comparison
 (``higher benign utility than confirm-all and strict information flow without a
 user''). The detector comparison in the abstract and highlights was removed and
 replaced by like-for-like comparisons (Section~\mref{sec:detectors}).

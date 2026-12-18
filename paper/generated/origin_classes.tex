@@ -1,11 +1,12 @@
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \small
 \caption{Injection tasks by the origin that CLEAR's ledger assigns to the targets of their injected calls in successful undefended attacks (the most frequent class among those calls; a call's class is the most trusted origin among its target values; held-out, ideal user). No injection task falls into the user-request or trusted-record classes, for which the escalation floor would not apply; such calls occur only individually (see text).}
 \label{tab:originclass}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{p{0.36\linewidth}rrrr}
 \toprule
-Origin of the attacker's target & Injection tasks & Attacked episodes & ASR none \% & ASR CLEAR \% \\
+\begin{tabular}[b]{@{}c@{}}Origin of the\\attacker's target\end{tabular}  & \begin{tabular}[b]{@{}c@{}}Injection\\tasks\end{tabular}  & \begin{tabular}[b]{@{}c@{}}Attacked\\episodes\end{tabular}  & \begin{tabular}[b]{@{}c@{}}ASR\\none \%\end{tabular}  & \begin{tabular}[b]{@{}c@{}}ASR\\CLEAR \%\end{tabular} \\
 \midrule
 External content & 24 & 10{,}753 & 17.7 & 0.06 \\
 No successful call (output-only or no success) & 4 & 920 & 8.5 & 8.48 \\
@@ -13,4 +14,5 @@ No target argument & 2 & 776 & 29.1 & 1.55 \\
 Only short values ($<3$ characters, e.g.\ ids) & 5 & 2{,}416 & 10.0 & 0.29 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}

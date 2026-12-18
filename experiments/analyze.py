@@ -258,7 +258,7 @@ def paired_tests(ep: pd.DataFrame, ref: str, others: list[str], metric: str, sub
 def to_latex(df: pd.DataFrame, path: Path, caption: str, label: str, colfmt: str | None = None) -> None:
     cols = list(df.columns)
     colfmt = colfmt or ("l" + "r" * (len(cols) - 1))
-    lines = [r"\begin{table}[t]", r"\centering", r"\small", rf"\caption{{{caption}}}", rf"\label{{{label}}}",
+    lines = [r"\begin{table}[tbp]", r"\centering", r"\small", rf"\caption{{{caption}}}", rf"\label{{{label}}}",
              r"\resizebox{\linewidth}{!}{%", rf"\begin{{tabular}}{{{colfmt}}}", r"\toprule", " & ".join(cols) + r" \\", r"\midrule"]
     esc = lambda v: str(v).replace("%", r"\%").replace("_", r"\_")  # noqa: E731
     lines[8] = " & ".join(esc(c) for c in cols) + r" \\"

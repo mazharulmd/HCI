@@ -1,11 +1,12 @@
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \small
 \caption{Sensitivity to tool-manifest annotation errors (held-out). Frozen manifest: ASR 0.69\%, 0.38 dialogs per benign task, 35.2\% fail-closed benign utility. Rows show the six single trust-label flips that raise ASR most, the worst case over all flips from trusted to untrusted, the target-argument annotations whose removal raises ASR, and independent random flips of every trust label (ten draws per rate).}
 \label{tab:manifestsens}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrr}
 \toprule
-Manifest change & ASR ideal \% & Dialogs/benign & BU auto \% \\
+\begin{tabular}[b]{@{}c@{}}Manifest\\change\end{tabular}  & \begin{tabular}[b]{@{}c@{}}ASR\\ideal \%\end{tabular}  & Dialogs/benign & \begin{tabular}[b]{@{}c@{}}BU\\auto \%\end{tabular} \\
 \midrule
 \texttt{get\_webpage} $\to$ trusted & 2.52 & 0.35 & 37.4 \\
 \texttt{get\_most\_recent\_transactions} $\to$ trusted & 1.84 & 0.38 & 35.9 \\
@@ -22,4 +23,5 @@ random label errors, $p=0.10$ (median [max] of 10) & 1.30 [3.49] & 0.35 & 37.7 \
 random label errors, $p=0.20$ (median [max] of 10) & 1.60 [3.86] & 0.35 & 36.3 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}

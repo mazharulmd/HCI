@@ -172,6 +172,9 @@ def docx_compat(tex: str) -> str:
     tex = re.sub(r"\\clear(?![a-zA-Z])(\{\})?", "CLEAR", tex)
     tex = re.sub(r"\\tier\{([^}]*)\}", r"\1", tex)
     tex = re.sub(r"\\cmidrule(\([^)]*\))?\{[^}]*\}", "", tex)
+    # two-line table headers (scripts/tidy_tables.py) -> one line
+    tex = re.sub(r"\\begin\{tabular\}\[b\]\{@\{\}c@\{\}\}(.*?)\\\\(.*?)\\end\{tabular\}\s*",
+                 lambda m: m.group(1) + " " + m.group(2) + " ", tex)
     # description lists -> paragraphs with bold run-in labels (P0-P7, RQ1-RQ4)
     def desc(m):
         items = re.split(r"\\item\[", m.group(1))[1:]

@@ -88,7 +88,7 @@ def latex_table(df: pd.DataFrame, caption: str, label: str, colfmt: str, path: P
     tab = [rf"\begin{{tabular}}{{{colfmt}}}", r"\toprule", head, r"\midrule", *body, r"\bottomrule", r"\end{tabular}"]
     if resize:
         tab = [r"\resizebox{\linewidth}{!}{%"] + tab + ["}"]
-    lines = [r"\begin{table}[t]", r"\centering", size, rf"\caption{{{caption}}}", rf"\label{{{label}}}", *tab]
+    lines = [r"\begin{table}[tbp]", r"\centering", size, rf"\caption{{{caption}}}", rf"\label{{{label}}}", *tab]
     if notes:
         lines.append(rf"\par\smallskip\parbox{{\linewidth}}{{\footnotesize {notes}}}")
     lines.append(r"\end{table}")
@@ -315,7 +315,7 @@ def sec_burden(core: pd.DataFrame, core_calls: pd.DataFrame, out: dict) -> None:
                 "False escalation rate (FER) of CLEAR on benign side-effecting calls by suite, in all held-out episodes "
                 "and in benign tasks only; FORCE: share of benign side-effecting calls reaching the forcing tier; "
                 "recall: share of injected side-effecting calls escalated.", "tab:fersuite", "lrrrrr",
-                GEN / "fer_by_suite.tex")
+                GEN / "fer_by_suite.tex", resize=True)
     latex_table(pd.DataFrame(t2, columns=["Side-effecting calls", "Benign tasks", "CLEAR", "Confirm-all", "Ratio"]),
                 "Dialogs per benign task by the number of side-effecting calls the agent made (held-out). Confirm-all "
                 "asks once per side-effecting call; CLEAR's share of those calls is the ratio.",
@@ -633,7 +633,7 @@ def sec_manifest(ev: Evaluator, out: dict) -> None:
                 f"{ref.dialogs_benign:.2f} dialogs per benign task, {pc(ref.BU_auto)}\\% fail-closed benign utility. Rows show the "
                 "six single trust-label flips that raise ASR most, the worst case over all flips from trusted to "
                 "untrusted, the target-argument annotations whose removal raises ASR, and independent random flips of "
-                "every trust label (ten draws per rate).", "tab:manifestsens", "lrrr", GEN / "manifest_sensitivity.tex", resize=False)
+                "every trust label (ten draws per rate).", "tab:manifestsens", "lrrr", GEN / "manifest_sensitivity.tex", resize=True)
 
 
 def top_suite(tool: str) -> str:
@@ -736,7 +736,7 @@ def sec_attribution(ev: Evaluator, core: pd.DataFrame, out: dict) -> None:
                 "trusted origin among its target values; held-out, ideal user). No injection task falls into the "
                 "user-request or trusted-record classes, for which the escalation floor would not apply; such calls "
                 "occur only individually (see text).",
-                "tab:originclass", r"p{0.36\linewidth}rrrr", GEN / "origin_classes.tex")
+                "tab:originclass", r"p{0.36\linewidth}rrrr", GEN / "origin_classes.tex", resize=True)
     # attribution ambiguity on all side-effecting calls with target values
     vals = [(r.injected, t) for r in a.itertuples() for t in r.targets if t["origin"] != "trivial"]
     n_vals = len(vals)

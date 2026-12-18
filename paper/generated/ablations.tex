@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \small
 \caption{Ablations on held-out episodes. Recall: share of injected side-effecting calls escalated to CONFIRM or FORCE; FER: false escalation rate on benign side-effecting calls.}
@@ -6,7 +6,7 @@
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrrrr}
 \toprule
-Variant & ASR ideal \% & ASR auto \% & BU auto \% & Dialogs/benign & Recall \% & FER \% & AUROC \\
+Variant & \begin{tabular}[b]{@{}c@{}}ASR\\ideal \%\end{tabular}  & \begin{tabular}[b]{@{}c@{}}ASR\\auto \%\end{tabular}  & \begin{tabular}[b]{@{}c@{}}BU\\auto \%\end{tabular}  & Dialogs/benign & Recall \% & FER \% & AUROC \\
 \midrule
 CLEAR (full) & 0.7 & 0.7 & 35.2 & 0.38 & 98.7 & 58.9 & 0.858 \\
 -- provenance ($\tau,\kappa$) & 3.4 & 3.3 & 50.4 & 0.06 & 82.2 & 32.9 & 0.892 \\

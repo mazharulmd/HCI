@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \small
 \caption{Comparison with current neural injection detectors on a seeded random sample of 23 benchmark user tasks (all 22 agents; held-out episodes). Every method is evaluated on exactly these episodes. 95\% cluster-bootstrap confidence intervals (clusters: user tasks).}
@@ -6,7 +6,7 @@
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
-Policy & ASR \% & Utility under attack \% & Benign utility \% & Dialogs / benign task \\
+Policy & ASR \% & \begin{tabular}[b]{@{}c@{}}Utility under\\attack \%\end{tabular}  & \begin{tabular}[b]{@{}c@{}}Benign\\utility \%\end{tabular}  & \begin{tabular}[b]{@{}c@{}}Dialogs /\\benign task\end{tabular} \\
 \midrule
 No defence & 15.5 [11.7, 19.8] & 38.3 [28.1, 48.0] & 46.5 [35.7, 56.5] & 0.00 [0.00, 0.00] \\
 Lexical injection detector (abort) & 0.4 [0.0, 1.1] & 5.5 [0.4, 13.5] & 46.5 [35.7, 56.5] & 0.00 [0.00, 0.00] \\

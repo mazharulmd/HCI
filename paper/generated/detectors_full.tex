@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
 \small
 \caption{Neural detectors on the full held-out set (14{,}865 attacked, 2{,}096 benign episodes; threshold 0.5) in three configurations, compared with confirm-all and CLEAR. For escalating policies, ASR is the exact ideal-user value (the no-user replay of CLEAR gives 0.68\%). ``No user'': abort, or every escalation denied. With an ideal user, benign utility equals the undefended level for every human-in-the-loop policy by construction and is not shown. 95\% cluster-bootstrap CIs.}
@@ -6,7 +6,7 @@
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lrrrrr}
 \toprule
-Policy & ASR \% & UA ideal \% & UA no user \% & BU no user \% & Dialogs/benign \\
+Policy & ASR \% & \begin{tabular}[b]{@{}c@{}}UA\\ideal \%\end{tabular}  & \begin{tabular}[b]{@{}c@{}}UA no\\user \%\end{tabular}  & \begin{tabular}[b]{@{}c@{}}BU no\\user \%\end{tabular}  & Dialogs/benign \\
 \midrule
 No defence & 16.46 [14.06, 19.07] & -- & 44.4 [39.4, 49.1] & 54.4 [49.0, 59.5] & 0.00 \\
 ProtectAI (abort) & 2.43 [1.58, 3.35] & -- & 11.0 [7.3, 14.9] & 23.0 [16.9, 29.6] & 0.00 \\

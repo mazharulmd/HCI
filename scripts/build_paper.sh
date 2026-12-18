@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$ROOT/paper/generated" "$ROOT/paper/figures"
 cp "$ROOT"/results/tables/*.tex "$ROOT/paper/generated/"
+python3 "$ROOT/scripts/tidy_tables.py" "$ROOT"/paper/generated/*.tex   # two-line headers in wide tables
 for f in fig_tradeoff fig_curves fig_tiers fig_per_model fig_roc fig_human_sim fig_laundering fig_detector_sweep; do
   if [ -f "$ROOT/figures/$f.pdf" ]; then cp "$ROOT/figures/$f.pdf" "$ROOT/paper/figures/"; fi
 done

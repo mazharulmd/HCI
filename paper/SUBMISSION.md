@@ -15,6 +15,7 @@ build in that order), then
 | Highlights | `Highlights.docx` |
 | Title page with author details | `Title_page.docx` / `.pdf` |
 | Cover letter | `Cover_letter_revision.docx` / `.pdf` |
+| Abstract field in Editorial Manager | paste `Abstract_for_Editorial_Manager.txt` (the revised manuscript abstract; Reviewer 3 asked for the two to match) |
 
 Before uploading:
 
@@ -58,15 +59,15 @@ because the title page and cover letter contain the authors' personal details.
 |---|---|
 | Cover letter (with the point-by-point response to the editor) | `Cover_letter_with_response.docx` (or `.pdf`) |
 | Manuscript without author details | `Manuscript_anonymized.docx` or `Manuscript_anonymized.pdf`; LaTeX source in `Manuscript_LaTeX_source.zip` |
-| Highlights | `Highlights.docx` (editable file, 5 bullets of at most 85 characters) |
+| Highlights | `Highlights.docx` (editable file, 5 bullets of 15–30 words, as the senior editor asked) |
 | Title page with author details | `Title_page.docx` (or `.pdf`; LaTeX: `Title_page.tex`) |
 | Supplementary material | `Supplementary_reference_verification.csv` (how every reference was verified) |
 
 ## Journal requirements checked
 
-* Abstract of at most 250 words (248, counted on the PDF text).
+* Abstract of at most 250 words (250, counted on the PDF text).
 * 1–7 keywords (7).
-* Highlights: 5 bullets of 22–27 words, as the senior editor asked (15–30 words each).
+* Highlights: 5 bullets of 20–23 words, as the senior editor asked (15–30 words each).
 * References in APA style (apacite); every entry verified (see the supplementary table).
 * Generative-AI declaration placed directly before the references.
 * Data availability statement with the repository link withheld for review.

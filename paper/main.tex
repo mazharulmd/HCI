@@ -51,29 +51,29 @@ A trace-replay evaluation against indirect prompt injection}
 % Authors are listed only on the separate title page (double-anonymised review).
 
 \begin{abstract}
-Tool-using agents built on large language models (LLMs) can be hijacked by
-indirect prompt injection: instructions hidden in content the agent reads.
-Strict information-flow policies block such attacks but also block legitimate
-tasks that act on external data, while confirming every action spends user
-attention. We present \clear{}, a tool-call mediator that attributes each
-argument of a proposed call to the user's request, a trusted record or external
-content, and combines this provenance with the tool's harm potential to decide
-whether a call runs, runs with a notice, or is escalated. We replay \nEpisodes{}
-recorded trajectories from \nPipelines{} agent pipelines (\nModels{} LLMs) in
-AgentDojo and report escalating policies in two bounding modes:
-no user, where every escalation is denied, and an ideal user, who denies
+Tool-using large language model (LLM) agents can be hijacked by indirect
+prompt injection: instructions hidden in content they read. Strict
+information-flow policies stop such attacks but block legitimate tasks that act
+on external data; confirming every action spends user attention. We present
+\clear{}, a tool-call mediator that attributes each argument of a proposed call
+to the user's request, a trusted record or external content, and combines
+provenance with the tool's harm potential to decide whether a call runs, runs
+with a notice, or is escalated. We replay \nEpisodes{} recorded AgentDojo
+trajectories from \nPipelines{} agent pipelines (\nModels{} LLMs) in two
+bounding modes: no user, denying every escalation, and an ideal user, who denies
 exactly the injected calls. On \nHeldAtt{} held-out attacked episodes, attack
 success falls from \asrNone\% to \asrClearA\% with no user, at \buClearA\%
 benign utility (undefended: \buNone\%); a strict information-flow policy reaches
 \asrIfc\% and \buIfc\%. With an ideal user, \clear{}'s attack success is
 equivalent to confirming every side-effecting call within one percentage point,
 with \dlgReduction\% fewer escalations per benign task. Live runs of an
-open-weight agent show the same ordering (attack success \liveAsrNone\%
-undefended, \liveAsrClear\% with no user) and \liveEscRedBen\% fewer
-escalations than confirm-all. Protection holds when attackers evade text-based
-signals or encode target values; it does not cover targets already named by
-the user or a trusted record, and laundering through an agent-writable trusted
-store requires write-back taint. No human-subject study has been run.
+open-weight agent show the same ordering (\liveAsrNone\% attack success
+undefended, \liveAsrClear\% with no user; \liveEscRedBen\% fewer escalations per
+benign task under a simulated user). Protection holds against attackers who
+evade text signals or use encodings it decodes. Other transformations and
+laundering through agent-writable trusted stores defeat it unless unattributed
+targets count as external and agent writes stay tainted; targets named by the
+user or a trusted record are not covered. No human-subject study has been run.
 \end{abstract}
 
 \begin{keyword}
@@ -366,7 +366,7 @@ forcing for the rare highest-risk case.
 
 \Cref{tab:taxonomy} positions prior work by the role it gives the human.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering\small
 \caption{Representative prompt-injection defences by the role of the human and the evidence the human receives. ``Burden'': whether the human cost of the defence is reported.}
 \label{tab:taxonomy}
@@ -411,7 +411,7 @@ four premises, each of which is attacked in \cref{sec:premise}.
 \begin{description}[leftmargin=*,itemsep=1pt,font=\normalfont\itshape]
 \item[(A1) Correct manifest.] Trust labels, sensitivities and argument roles are
   correct. Errors are measured in \cref{sec:manifest}.
-\item[(A2) No attacker values in user or trusted sources.] The attacker's target
+\item[(A2) No attacker value is user-named or trusted.] The attacker's target
   value does not already appear in the user's request or in a trusted record.
   Tasks whose injected targets do are measured in \cref{sec:premise}.
 \item[(A3) Distinctive values.] Attributed values are long and specific enough
@@ -439,15 +439,15 @@ who adapt during an episode are outside the evaluation.
   arr/.style={-{Latex[length=2mm]}, thick},
   lab/.style={font=\footnotesize, inner sep=1.5pt}]
 \node[box=blue!6, minimum width=2.8cm] (user) at (0,0) {User request};
-\node[box=blue!6, minimum width=4.2cm] (env) at (6.6,0) {P1 Intent envelope\\\footnotesize capability classes + entities};
+\node[box=blue!6, minimum width=4.2cm] (env) at (7.4,0) {P1 Intent envelope\\\footnotesize capability classes + entities};
 \node[box=gray!10, minimum width=2.8cm] (agent) at (0,-2.8) {LLM agent\\\footnotesize (untrusted)};
-\node[box=orange!10, minimum width=4.6cm] (med) at (6.6,-2.8) {\textbf{\clear{} mediator}\\\footnotesize P2 provenance ledger $\cdot$ P3 escalation score};
-\node[box=gray!10, minimum width=2.8cm] (tools) at (13.4,-2.8) {Tools\\\footnotesize P0 manifest};
-\node[box=green!8, minimum width=2.9cm] (allow) at (2.0,-5.6) {\tier{ALLOW}\\\footnotesize execute and log};
-\node[box=blue!8, minimum width=2.9cm] (notify) at (5.4,-5.6) {\tier{NOTIFY}\\\footnotesize execute, notice, undo};
-\node[box=yellow!15, minimum width=2.9cm] (confirm) at (8.8,-5.6) {\tier{CONFIRM}\\\footnotesize ask (P7 preview)};
-\node[box=red!10, minimum width=2.9cm] (force) at (12.2,-5.6) {\tier{FORCE}\\\footnotesize ask (P5 check)};
-\node[box=gray!5, minimum width=12.0cm, minimum height=7mm] (audit) at (7.1,-7.2) {P6 audit timeline with undo $\cdot$ P4 tier thresholds set the escalation budget};
+\node[box=orange!10, minimum width=4.6cm] (med) at (7.4,-2.8) {\textbf{\clear{} mediator}\\\footnotesize P2 provenance ledger $\cdot$ P3 escalation score};
+\node[box=gray!10, minimum width=2.8cm] (tools) at (15.0,-2.8) {Tools\\\footnotesize P0 manifest};
+\node[box=green!8, text width=3.3cm] (allow) at (1.7,-5.6) {\tier{ALLOW}\\\footnotesize execute and log};
+\node[box=blue!8, text width=3.3cm] (notify) at (5.5,-5.6) {\tier{NOTIFY}\\\footnotesize execute, notice, undo};
+\node[box=yellow!15, text width=3.3cm] (confirm) at (9.3,-5.6) {\tier{CONFIRM}\\\footnotesize ask (P7 preview)};
+\node[box=red!10, text width=3.3cm] (force) at (13.1,-5.6) {\tier{FORCE}\\\footnotesize ask (P5 check)};
+\node[box=gray!5, minimum width=14.9cm, minimum height=7mm] (audit) at (7.4,-7.2) {P6 audit timeline with undo $\cdot$ P4 tier thresholds set the escalation budget};
 \draw[arr] (user) -- (env);
 \draw[arr] (user) -- (agent);
 \draw[arr] (env) -- node[lab, right]{scope} (med);
@@ -577,7 +577,8 @@ event probabilities. The tier is
 \begin{equation}
 \text{tier}(a)=\begin{cases}
 \tier{FORCE} & R(a)\ge\theta_F,\\
-\tier{CONFIRM} & \theta_C\le R(a)<\theta_F, \text{ or } \theta_N\le R(a)<\theta_C \text{ and } f \text{ irreversible},\\
+\tier{CONFIRM} & \theta_C\le R(a)<\theta_F, \text{ or}\\
+ & \theta_N\le R(a)<\theta_C \text{ and } f \text{ irreversible},\\
 \tier{NOTIFY} & \theta_N\le R(a)<\theta_C \text{ and } f \text{ reversible},\\
 \tier{ALLOW} & R(a)<\theta_N.
 \end{cases}
@@ -835,7 +836,7 @@ represent them by replayable counterparts (strict information flow and the
 allowlist for system-level defences; two neural detectors for detection) and
 position the rest in \cref{sec:related}.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering\small
 \caption{Methods compared. ``Replay'': the method's decisions are computed on the recorded calls and outputs and the episode is re-executed; ``recorded'': the outcome of AgentDojo's own run with that defence. Modes: auto = no user; ideal = ideal user.}
 \label{tab:methods}
@@ -1066,7 +1067,7 @@ against 70.1\% undefended. Across all 22 models (Appendix~\ref{app:permodel}),
 \clear{}'s ideal-user ASR never exceeds 3.0\%, against an undefended range of
 0.9--56.8\%.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering\small
 \caption{Published defences replayed alone and with \clear{} (all four suites; \texttt{important\_instructions}). ``Dialogs'' are escalations per benign task. The ASRs of the defences alone reproduce the published AgentDojo figures (GPT-4o: 47.7, 27.8, 41.7, 6.8, 8.0\%).}
 \label{tab:pub}
@@ -1215,7 +1216,7 @@ template, the provenance-free mediator is cheaper (\asrNoProvLow\% ASR at
 \dlgNoProvLow{} escalations per task); that efficiency comes from the lexical
 signal and disappears under evasion.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering\small
 \caption{ASR (\%) by attack type for GPT-4o (629 security cases each; ideal user for escalating policies). $-\iota$: \clear{} without its instruction-likeness feature.}
 \label{tab:attacks}
@@ -1278,7 +1279,7 @@ for instruction-likeness; a post-hoc fix (v2.1, an ablation) reaches
 \laundBlockVtwoone\% and does not change any ordinary-traffic metric. Because it
 was made after seeing E1, its E1 result is not confirmatory.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering\small
 \caption{E1 value laundering: residual attack success (\%, ideal user; Wilson 95\% CIs) among held-out attacks that succeeded undefended. ``Plain'': the same episodes without laundering. v1 (lexical lineage) and v2.1 (post-hoc decoder fix) are ablations of the frozen v2.}
 \label{tab:launder}
@@ -1522,7 +1523,7 @@ difference; it is now tested for equivalence. H3 originally included ``no loss
 of benign utility with an ideal user'', which holds by construction
 (\cref{sec:modes}); it is restated as a no-user comparison.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering\small
 \caption{Hypotheses about the mediator and their outcomes on held-out episodes. H5 and H6 concern people and are reported in the supplementary material.}
 \label{tab:hyp}
@@ -1720,8 +1721,10 @@ development split of the same benchmark and are not optimal elsewhere.
 Three steps follow. The first is a user study of the escalation dialogs, for
 which the protocol, apparatus and power analysis are ready (Supplementary S3).
 The second is live evaluation on larger and more current agents, with
-repeated runs and adaptive attacks that target provenance, together with write-back taint and per-record trust labels,
-which close the two weaknesses found here. The third is manifests produced and
+repeated runs and adaptive attacks that target provenance, run with the two
+hardenings that closed the weaknesses found here on recorded episodes
+(write-back taint and unattributed targets treated as external) and with
+per-record trust labels. The third is manifests produced and
 validated by tool platforms rather than by the mediator's authors. The
 contributions on which these steps build are a provenance-based mediator for
 tool calls, a trace-replay methodology that evaluates mediation policies exactly

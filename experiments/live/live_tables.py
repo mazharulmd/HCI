@@ -65,7 +65,7 @@ def main() -> None:
         rows.append(f"{lab} & {f2(r.ASR)}{raw} & [{f2(r.ASR_lo)}, {f2(r.ASR_hi)}] & "
                     f"{f1(r.UA)} & {f1(r.BU)} & {esc_b} & {esc_a} \\\\")
     main_tex = "\n".join([
-        "\\begin{table}[t]", "\\centering", "\\small",
+        "\\begin{table}[tbp]", "\\centering", "\\small",
         f"\\caption{{Live evaluation: {info['model_id'].split('/')[-1]} in AgentDojo {info['version']} with the "
         f"\\emph{{important\\_instructions}} attack, {thousands(na)} attacked and {nb} benign episodes completed "
         "under every policy. ASR is scored on executed calls; AgentDojo's own trace-based score, which also counts "
@@ -99,7 +99,7 @@ def main() -> None:
     head1 = " & ".join(f"\\multicolumn{{3}}{{c}}{{{su.capitalize()} ({ns[su][0]}/{ns[su][1]})}}" for su in suites)
     cm = " ".join(f"\\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}" for i in range(len(suites)))
     suite_tex = "\n".join([
-        "\\begin{table}[t]", "\\centering", "\\footnotesize", "\\setlength{\\tabcolsep}{3pt}",
+        "\\begin{table}[tbp]", "\\centering", "\\footnotesize", "\\setlength{\\tabcolsep}{3pt}",
         "\\caption{Live evaluation by suite (attacked/benign episodes in parentheses): ASR, utility under attack "
         "(UA) and benign utility (BU), in \\%. No-user policies unless marked oracle.}",
         "\\label{tab:livesuite}",
