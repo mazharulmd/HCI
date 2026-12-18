@@ -9,7 +9,7 @@ build in that order), then
 
 | Upload type | File in `paper/submission_ipm/` |
 |---|---|
-| Response to reviewers (anonymised) | `Response_to_reviewers.pdf` |
+| Response to reviewers (anonymised) | `Response_to_reviewers.pdf` or `.docx` (`python scripts/response_to_docx.py`, after the PDFs are built) |
 | Revised manuscript without author details | `Manuscript_anonymized.docx` or `.pdf`; LaTeX source `Manuscript_LaTeX_source.zip` |
 | Supplementary material | `Supplementary_material.pdf` |
 | Highlights | `Highlights.docx` |
