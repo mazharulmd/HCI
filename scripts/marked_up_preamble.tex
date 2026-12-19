@@ -1,0 +1,23 @@
+%DIF PREAMBLE: added text highlighted in yellow, deleted text small and red
+\RequirePackage{xcolor}
+\RequirePackage{soul}
+\providecommand{\numsep}{{,}}
+\sethlcolor{yellow}
+\AtBeginDocument{%%SOULREGISTER%%}
+\providecommand{\DIFaddtex}[1]{\ifmmode#1\else\hl{#1}\fi}
+\providecommand{\DIFdeltex}[1]{\ifmmode{\color{red}#1}\else{\protect\color{red}\scriptsize #1}\fi}
+\providecommand{\DIFadd}[1]{\texorpdfstring{\DIFaddtex{#1}}{#1}}
+\providecommand{\DIFdel}[1]{\texorpdfstring{\DIFdeltex{#1}}{}}
+\providecommand{\DIFaddbegin}{}
+\providecommand{\DIFaddend}{}
+\providecommand{\DIFdelbegin}{}
+\providecommand{\DIFdelend}{}
+\providecommand{\DIFmodbegin}{}
+\providecommand{\DIFmodend}{}
+\providecommand{\DIFaddFL}[1]{\DIFadd{#1}}
+\providecommand{\DIFdelFL}[1]{\DIFdel{#1}}
+\providecommand{\DIFaddbeginFL}{}
+\providecommand{\DIFaddendFL}{}
+\providecommand{\DIFdelbeginFL}{}
+\providecommand{\DIFdelendFL}{}
+%DIF END PREAMBLE
