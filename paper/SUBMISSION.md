@@ -7,15 +7,16 @@ takes its section and table numbers from the other two through `xr-hyper`, so
 build in that order), then
 `python scripts/latex_to_docx.py --out paper/submission_ipm/Manuscript_anonymized.docx`.
 
-| Upload type | File in `paper/submission_ipm/` |
+| Editorial Manager item type | File in `paper/submission_ipm/` |
 |---|---|
-| Response to reviewers (anonymised) | `Response_to_reviewers.pdf` or `.docx` (`python scripts/response_to_docx.py`, after the PDFs are built) |
-| Revised manuscript without author details | `Manuscript_anonymized.docx` or `.pdf`; LaTeX source `Manuscript_LaTeX_source.zip` |
-| Supplementary material | `Supplementary_material.pdf` or `.docx` (`python scripts/latex_to_docx.py --source supplementary --out paper/submission_ipm/Supplementary_material.docx`, after the PDFs are built) |
+| Cover letter (required) | `Cover_letter_revision.docx` |
+| Revised manuscript without author details (marked up) (required) | `Manuscript_anonymized_marked_up.pdf` (`scripts/make_marked_up.sh`: changes since the reviewed version, commit 55e4a15) |
+| LaTeX source files (required) | `Manuscript_LaTeX_source.zip` (only the files the manuscript build reads, with `main.bbl`; no `supplementary.tex`) |
+| Title page with author details (required) | `Title_page.docx` |
+| Response to reviewers | `Response_to_reviewers.pdf` or `.docx` (`python scripts/response_to_docx.py`, after the PDFs are built); the reply boxes take `Reply_boxes_for_Editorial_Manager.txt` |
 | Highlights | `Highlights.docx` |
-| Title page with author details | `Title_page.docx` / `.pdf` |
-| Cover letter | `Cover_letter_revision.docx` / `.pdf` |
-| Abstract field in Editorial Manager | paste `Abstract_for_Editorial_Manager.txt` (the revised manuscript abstract; Reviewer 3 asked for the two to match) |
+| Supplementary material | `Supplementary_material.pdf` or `.docx` (`python scripts/latex_to_docx.py --source supplementary --out paper/submission_ipm/Supplementary_material.docx`) |
+| Abstract field (Manuscript Data step) | paste `Abstract_for_Editorial_Manager.txt` (Reviewer 3 asked for the two abstracts to match) |
 
 Before uploading:
 
