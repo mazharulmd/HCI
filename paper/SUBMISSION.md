@@ -11,7 +11,7 @@ build in that order), then
 |---|---|
 | Cover letter (required) | `Cover_letter_revision.docx` |
 | Revised manuscript without author details (marked up) (required) | `Manuscript_anonymized_marked_up.pdf` (`scripts/make_marked_up.sh`: changes since the reviewed version, commit 55e4a15; added text highlighted in yellow, deleted text small and red) |
-| LaTeX source files (required) | `Manuscript_LaTeX_source.zip`: clean manuscript `main.tex` and marked-up `Manuscript_anonymized_marked_up.tex` (both compile with pdfLaTeX + BibTeX), `references.bib`, `.bbl` files and figures, all in one folder because Editorial Manager cannot process subfolders (tables are merged into the `.tex` files); no `supplementary.tex`. Built by `scripts/make_marked_up.sh` |
+| LaTeX source files (required) | `Manuscript_LaTeX_source.zip`: clean manuscript `main.tex` and marked-up `Manuscript_anonymized_marked_up.tex` (both compile with pdfLaTeX + BibTeX), `references.bib`, `.bbl` files and figures `Fig1.pdf`–`Fig6.pdf` (named by figure number), all in one folder because Editorial Manager cannot process subfolders (tables are merged into the `.tex` files); no `supplementary.tex`. Built by `scripts/make_marked_up.sh` |
 | Title page with author details (required) | `Title_page.docx` |
 | Response to reviewers | `Response_to_reviewers.pdf` or `.docx` (`python scripts/response_to_docx.py`, after the PDFs are built); the reply boxes take `Reply_boxes_for_Editorial_Manager.txt` |
 | Highlights | `Highlights.docx` |

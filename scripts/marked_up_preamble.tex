@@ -1,12 +1,15 @@
-%DIF PREAMBLE: added text highlighted in yellow, deleted text small and red
+%DIF PREAMBLE: added text highlighted in yellow, deleted text red with strikethrough
 \RequirePackage{xcolor}
 \RequirePackage{soul}
-\providecommand{\numsep}{{,}}
-\providecommand{\rngdash}{--}
 \sethlcolor{yellow}
+\setstcolor{red}
+% a deleted formula in display mode: red, with one line through it
+\providecommand{\DIFstmath}[1]{{\color{red}\setbox0\hbox{$\displaystyle#1$}\rlap{\raisebox{0.5ex}{\rule{\wd0}{0.5pt}}}\box0}}
 \AtBeginDocument{%%SOULREGISTER%%}
+% marked-up lines are harder to break; looser spacing keeps them inside the margin
+\AtBeginDocument{\tolerance=3000 \emergencystretch=4em }
 \providecommand{\DIFaddtex}[1]{\ifmmode#1\else\hl{#1}\fi}
-\providecommand{\DIFdeltex}[1]{\ifmmode{\color{red}#1}\else{\protect\color{red}\scriptsize #1}\fi}
+\providecommand{\DIFdeltex}[1]{\ifmmode\DIFstmath{#1}\else{\protect\color{red}\st{#1}}\fi}
 \providecommand{\DIFadd}[1]{\texorpdfstring{\DIFaddtex{#1}}{#1}}
 \providecommand{\DIFdel}[1]{\texorpdfstring{\DIFdeltex{#1}}{}}
 \providecommand{\DIFaddbegin}{}
