@@ -51,8 +51,25 @@ cp "$NAME.pdf" "$OUT/$NAME.pdf"
 # LaTeX source zip: clean manuscript + marked-up source, the bibliography and every figure either uses
 S="$W/zip"; mkdir -p "$S"
 cd "$ROOT/paper"
-cp --parents main.tex references.bib main.bbl generated/*.tex figures/* "$S/"
-cp "$W/$NAME.tex" "$W/$NAME.bbl" "$S/"
+# Editorial Manager cannot process LaTeX in subfolders, so the zip is flat and
+# generated/*.tex is merged into main.tex (latexdiff --flatten did so for the marked-up copy)
+cp references.bib main.bbl "$S/"
+cp "$W/$NAME.bbl" "$S/"
+python3 - "$ROOT/paper" "$W/$NAME.tex" "$S" <<'PY'
+import re, shutil, sys
+from pathlib import Path
+paper, marked, out = map(Path, sys.argv[1:])
+main = (paper / "main.tex").read_text()
+main = re.sub(r"\\input\{(generated/[^}]+)\}", lambda m: (paper / m.group(1)).read_text().rstrip("\n"), main)
+for name, tex in (("main.tex", main), (marked.name, marked.read_text())):
+    for fig in set(re.findall(r"\{figures/([^}]+)\}", tex)):
+        shutil.copy(paper / "figures" / fig, out / fig)
+    tex = tex.replace("{figures/", "{")
+    code = "\n".join(l for l in tex.splitlines() if not l.lstrip().startswith("%"))
+    if re.search(r"\{(generated|figures)/|\\input\{", code):
+        sys.exit(f"{name}: a folder path or \\input is left")
+    (out / name).write_text(tex)
+PY
 rm -f "$OUT/Manuscript_LaTeX_source.zip"
-(cd "$S" && zip -q -X -r "$OUT/Manuscript_LaTeX_source.zip" .)
+(cd "$S" && zip -q -X "$OUT/Manuscript_LaTeX_source.zip" main.tex "$NAME.tex" main.bbl "$NAME.bbl" references.bib *.pdf *.png)
 echo "wrote $OUT/$NAME.pdf ($(pdfinfo "$OUT/$NAME.pdf" | awk '/Pages/{print $2}') pages) and Manuscript_LaTeX_source.zip"
