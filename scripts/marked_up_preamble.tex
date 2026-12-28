@@ -24,4 +24,7 @@
 \providecommand{\DIFaddendFL}{}
 \providecommand{\DIFdelbeginFL}{}
 \providecommand{\DIFdelendFL}{}
+% keep the markup commands out of the PDF bookmarks
+\AtBeginDocument{\pdfstringdefDisableCommands{\let\DIFaddbegin\empty \let\DIFaddend\empty \let\DIFdelbegin\empty \let\DIFdelend\empty
+  \let\DIFaddbeginFL\empty \let\DIFaddendFL\empty \let\DIFdelbeginFL\empty \let\DIFdelendFL\empty}}
 %DIF END PREAMBLE

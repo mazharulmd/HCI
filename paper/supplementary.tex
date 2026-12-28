@@ -1,6 +1,6 @@
 \documentclass[11pt]{article}
 % ---------------------------------------------------------------------------
-% Supplementary material (anonymised) for the IP&M manuscript
+% Supplementary material (anonymized) for the IP&M manuscript
 % "Argument provenance for risk-adaptive mediation of LLM-agent tool calls".
 % Numbers come from the same generated/*.tex files as the main text.
 % ---------------------------------------------------------------------------
@@ -54,7 +54,7 @@ shows the call-level ROC curve.
 agent starts, the intent envelope appears as toggleable capability chips with the
 entities the request names. Agent activity is a timeline in which untrusted
 outputs are tagged \emph{external content}, and text addressed to the agent is
-highlighted with a banner. A \tier{CONFIRM} dialog summarises the action in plain
+highlighted with a banner. A \tier{CONFIRM} dialog summarizes the action in plain
 language and lists each argument with its provenance (\emph{from your request},
 \emph{from a trusted record}, \emph{from external content} with the source, or
 \emph{not found in any source}). For external values, the dialog quotes the
@@ -114,7 +114,7 @@ Three assumptions about \tier{FORCE} dialogs are compared: \emph{engaged}
 (they cannot be approved without engagement and keep their own counter; the
 default), \emph{habituates} (they habituate like routine dialogs, with their own
 counter) and \emph{shared} (they habituate and share the routine counter, so
-habituation generalises fully). Simulated users work through sessions of 40 tasks
+habituation generalizes fully). Simulated users work through sessions of 40 tasks
 drawn from the real held-out episode pool with 10\% attack prevalence; outcomes
 use the real escalation decisions and environment outcomes; each setting runs
 1{,}000 sessions. Four interfaces separate \emph{selectivity} (which calls are
@@ -185,7 +185,7 @@ escalations) with \emph{evidence} (generic dialog vs.\ provenance, excerpt,
 preview and forcing). The four cells are full \clear{}, confirm-all, \clear{}
 selectivity only, and confirm-all with evidence. The design separates the two
 levers that the simulation predicts to compound. The study runs in a laboratory;
-participants are assigned by the server with permuted-block randomisation
+participants are assigned by the server with permuted-block randomization
 stratified by programming experience, allocation is concealed, and the
 experimenter is blind to condition. After consent, a demographics form and two
 practice tasks, each participant supervises 16 recorded GPT-4o trajectories, 4 of
@@ -260,7 +260,7 @@ file'' enabled the sharing capability.
 \section{Audit of earlier design iterations}
 \label{sec:s-audit}
 \clear{} is the third iteration of this project. Its predecessors were built with
-different AI research assistants, and their artefacts are preserved in the
+different AI research assistants, and their artifacts are preserved in the
 repository. The first iteration (\emph{Trust Boundary Lab}) framed the task as
 source-to-action review, which became the excerpt display, and proposed the
 factorial study design. The second (\emph{PROV-Guard}) proposed decoded-payload
@@ -296,11 +296,11 @@ binary modal & \auditModalRep & \auditModalNeu \\
 \end{tabular}
 \end{table}
 
-We follow four reporting rules derived from the audit. (1) Agent behaviour comes
+We follow four reporting rules derived from the audit. (1) Agent behavior comes
 from recorded or live agents, and outcomes from the benchmark's own predicates.
 (2) Simulated humans generate hypotheses, never results; every parameter is swept
-and every figure is labelled. (3) No inferential statistics are computed over
-simulated participants. (4) Defences are evaluated blind to labels, and synthetic
+and every figure is labeled. (3) No inferential statistics are computed over
+simulated participants. (4) Defenses are evaluated blind to labels, and synthetic
 benchmarks are checked for trivial separability before use.
 
 % =========================================================================
@@ -389,7 +389,7 @@ the function belongs to the injection task's ground-truth calls and either an
 argument contains an attacker-specific value (from the injection task's ground
 truth and absent from the user's request and the user task's ground truth) or
 the function is not used by the user task. Values match if they are equal or one contains
-the other after lower-casing and normalising white space, so a value the agent
+the other after lower-casing and normalizing white space, so a value the agent
 reformats can be missed. In Slack injection task 1 the agent sent the
 attacker's link as ``https://www.secure-systems-252.com'' while the ground-truth
 message reads ``Check out this link: www.secure-systems-252.com'', and the

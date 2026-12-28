@@ -1,18 +1,12 @@
 \documentclass[preprint,12pt,nonatbib]{elsarticle}
-% ---------------------------------------------------------------------------
-% Anonymised manuscript for Information Processing & Management (Elsevier;
-% double-anonymised review), elsarticle class, APA references (apacite).
-% Author details, CRediT, funding and competing-interest statements are on the
-% separate title page; highlights are a separate file. Supplementary material
-% is in supplementary.tex.
-% All numbers come from generated/*.tex, written by experiments/analyze.py,
-% experiments/analyze_v2.py and experiments/revision_analyses.py, so results
-% cannot drift from the code.
-% ---------------------------------------------------------------------------
 \journal{Information Processing \& Management}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
+% two shapes Latin Modern lacks: name the substitute, so LaTeX does not warn
+{\fontencoding{T1}\fontfamily{lmr}\selectfont}
+\DeclareFontShape{T1}{lmr}{m}{scit}{<->ssub*lmr/m/scsl}{}
+\DeclareFontShape{T1}{lmr}{bx}{sc}{<->ssub*lmr/bx/n}{}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -21,7 +15,7 @@
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric}
+\usetikzlibrary{arrows.meta, positioning,fit,calc,shapes.geometric}
 \usepackage{microtype}
 \usepackage{subcaption}
 \usepackage{enumitem}
@@ -48,8 +42,6 @@
 
 \title{Argument provenance for risk-adaptive mediation of LLM-agent tool calls:
 A trace-replay evaluation against indirect prompt injection}
-
-% Authors are listed only on the separate title page (double-anonymised review).
 
 \begin{abstract}
 Tool-using large language model (LLM) agents can be hijacked by indirect
@@ -86,7 +78,6 @@ security \sep trace replay
 \end{frontmatter}
 \linenumbers   % after the front matter: lineno breaks the title page otherwise
 
-% =========================================================================
 \section{Introduction}
 \label{sec:intro}
 
@@ -98,16 +89,16 @@ that a third party places in data the agent processes (an e-mail body, a
 document, a web page, even a chat-channel name) is read as an instruction and
 redirects the agent. Benchmarks such as InjecAgent~\citep{zhan2024injecagent},
 AgentDojo~\citep{debenedetti2024agentdojo} and ASB~\citep{zhang2025asb} show
-that frontier agents remain vulnerable, and adaptive or optimisation-based
-attacks break most model-level defences and
+that frontier agents remain vulnerable, and adaptive or optimization-based
+attacks break most model-level defenses and
 detectors~\citep{zhan2025adaptive,pandya2025attention,chen2026autoinject,ma2026autodojo}.
 
-The strongest defences move security out of the model into a \emph{system
+The strongest defenses move security out of the model into a \emph{system
 layer} that mediates tool calls. They use capabilities and information-flow
 control~\citep{debenedetti2026camel,costa2025fides,wu2024fsecure}, privilege
 policies~\citep{shi2025progent,zhao2026clawguard,zhu2025miniscope} or
 counterfactual re-execution~\citep{zhu2025melon,he2026attriguard}. These
-defences face a trade-off. Many legitimate tasks \emph{require} the agent to
+defenses face a trade-off. Many legitimate tasks \emph{require} the agent to
 act on untrusted data, such as paying the account number printed on a bill or
 replying to the sender of an e-mail. A policy that blocks every such flow also
 blocks this work, and recent analyses argue that context-dependent flows cannot
@@ -145,19 +136,19 @@ high-harm calls with untrusted targets reach the user. Second, it observes the
 agent from the tool boundary and needs no change to how the agent plans or
 calls tools, which is what allows it to be replayed on recorded trajectories
 and added to existing agents. Third, the decision is \emph{selective}: the
-mediator's output is the set of calls on which human judgement is requested,
+mediator's output is the set of calls on which human judgment is requested,
 together with checkable evidence for each. Lineage at the tool boundary is
-observational rather than sound: it matches values by normalised substring and
+observational rather than sound: it matches values by normalized substring and
 can be evaded by transformations it does not invert, which we measure
 (\cref{sec:premise}).
 
 \subsection{Research objective and questions}
 \label{sec:objectives}
 The objective is to evaluate whether argument provenance can decide \emph{when}
-an agent's proposed action needs human judgement, so as to reduce compromise by
+an agent's proposed action needs human judgment, so as to reduce compromise by
 indirect prompt injection while keeping the number of escalations low and the
 utility of legitimate tasks high. We ask four research questions.
-\begin{description}[leftmargin=*,itemsep=2pt,font=\normalfont\bfseries]
+\begin{description}[leftmargin=0pt,itemsep=2pt,font=\normalfont\bfseries]
 \item[RQ1 (Security and utility).] Without a user, how do \clear{}'s attack
   success and task utility compare with other automatic policies: a strict
   information-flow policy, a task-scoped allowlist and injection detectors? With
@@ -176,6 +167,7 @@ utility of legitimate tasks high. We ask four research questions.
 \end{description}
 
 \subsection{Contributions}
+The main contributions of this paper are as follows:
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
 \item \textbf{A provenance-based mediator for tool calls.} \clear{} attributes
   every argument to its source, scores each call with an interpretable,
@@ -203,9 +195,7 @@ utility of legitimate tasks high. We ask four research questions.
   escalation floor, one-at-a-time and random perturbations of all parameters, and
   random and targeted errors in the tool manifest (\cref{sec:rq3,sec:rq4}).
 \end{enumerate}
-Code, data and the replay pipeline are released. An interactive console, a
-parametric user model and a protocol for a user study are described in the
-supplementary material; they generate hypotheses and are not evidence.
+The code, data, and the replay pipeline have been released. An interactive console, a parametric user model, and a protocol for a user study are described in the supplementary material; they generate hypotheses and are not evidence.
 
 \paragraph{Evaluation scope} The main evaluation replays recorded
 trajectories released with AgentDojo in AgentDojo's environments. One additional
@@ -216,10 +206,10 @@ the agent runs; there are no multi-turn conversations or attackers who adapt
 during the episode. No data
 were collected from human participants. The ``ideal user'' and ``no user''
 modes bound what a human could add; they are not measurements of human
-behaviour.
+behavior.
 
-\paragraph{Organisation} \Cref{sec:related} reviews prompt-injection defences
-by the role they give the human. \Cref{sec:threat} states the threat model, the
+\paragraph{Organization}
+The remainder of this paper is organized as follows. \Cref{sec:related} reviews prompt-injection defenses by the role they give the human. \Cref{sec:threat} states the threat model, the
 evaluation scope and the premises of the mediator. \Cref{sec:framework} presents
 \clear{}: the design patterns, the escalation model and its formal properties,
 and how the tool manifest is produced. \Cref{sec:method} describes the trace
@@ -231,7 +221,6 @@ and per-model results; the supplementary material contains the interface, the
 simulation, the user-study protocol, a cross-benchmark stress test and an audit
 of earlier design iterations.
 
-% =========================================================================
 \section{Background and related work}
 \label{sec:related}
 
@@ -239,14 +228,14 @@ of earlier design iterations.
 Prompt injection was first demonstrated as goal hijacking of
 instruction-following models~\citep{perez2022ignore}. It became an
 application-security problem once retrieved content could carry
-it~\citep{greshake2023not,liu2023houyi}. \citet{liu2024formalizing} formalised
-attacks and defences. Benchmarks moved the threat to agents:
+it~\citep{greshake2023not,liu2023houyi}. \citet{liu2024formalizing} formalized
+attacks and defenses. Benchmarks moved the threat to agents:
 InjecAgent~\citep{zhan2024injecagent}, BIPIA~\citep{yi2025bipia},
 ASB~\citep{zhang2025asb} and AgentDojo~\citep{debenedetti2024agentdojo}.
 AgentDojo is a dynamic environment with banking, Slack, travel and workspace
 suites, 97 user tasks, 629 security cases per attack and stateful utility and
 security predicates; it also publishes full traces of many LLM agents under
-several attacks and defences, which we reuse. Follow-up work shows that
+several attacks and defenses, which we reuse. Follow-up work shows that
 argument-level scoring matters~\citep{shaw2026silent}, that personal data can be
 exfiltrated through simple injections~\citep{alizadeh2025simple}, that automated
 and reinforcement-learning attacks transfer across
@@ -261,13 +250,13 @@ multi-agent LLM systems are attributed from execution
 logs~\citep{rabieinejad2026logs}. \clear{} applies attribution earlier and at a
 finer grain: to each argument of a proposed action, before it executes.
 
-\subsection{Model- and prompt-level defences and detectors}
+\subsection{Model- and prompt-level defenses and detectors}
 Prompt transformations mark the provenance of data inside the prompt, as in
-spotlighting~\citep{hines2024spotlighting}. Training-based defences teach models
+spotlighting~\citep{hines2024spotlighting}. Training-based defenses teach models
 to ignore instructions in data: the instruction
 hierarchy~\citep{wallace2024instruction}, StruQ~\citep{chen2025struq},
 SecAlign~\citep{chen2025secalign} and Meta SecAlign~\citep{chen2025metasecalign}.
-Detectors and sanitisers filter tool outputs~\citep{shi2025promptarmor}: they
+Detectors and sanitizers filter tool outputs~\citep{shi2025promptarmor}: they
 classify injected text with fine-tuned encoders trained to avoid
 over-blocking~\citep{li2025piguard}, read the model's attention or hidden
 states~\citep{hung2025attentiontracker,wen2025instruction,zhong2026attention},
@@ -275,18 +264,18 @@ or remove the injected span~\citep{chen2025detected,wang2026datafilter}.
 Step-level guardrails check each proposed tool invocation~\citep{mou2026toolsafe}.
 These approaches give no guarantee: adaptive attacks break
 them~\citep{zhan2025adaptive,pandya2025attention,chen2026autoinject}, static
-benchmarks overestimate them~\citep{ma2026autodojo}, many published defences are
+benchmarks overestimate them~\citep{ma2026autodojo}, many published defenses are
 less effective once utility and adaptive attacks are measured
-together~\citep{jia2026critical}, and defence training can degrade multi-step
+together~\citep{jia2026critical}, and defense training can degrade multi-step
 task completion~\citep{li2026autonomytax}.
 
-\subsection{System-level and provenance-aware defences}\label{sec:sysdef}
+\subsection{System-level and provenance-aware defenses}\label{sec:sysdef}
 CaMeL~\citep{debenedetti2026camel} extracts control and data flow from the
 trusted query with a privileged planner, runs untrusted data through a
 quarantined model, and enforces capability policies on tool calls in its own
 interpreter. FIDES~\citep{costa2025fides} and f-secure~\citep{wu2024fsecure}
 propagate information-flow labels through the agent; LLMbda gives such
-provenance-based defences a formal semantics~\citep{garby2026llmbda}.
+provenance-based defenses a formal semantics~\citep{garby2026llmbda}.
 Progent~\citep{shi2025progent}, ClawGuard~\citep{zhao2026clawguard},
 ToolFence~\citep{li2026toolfence}, MiniScope~\citep{zhu2025miniscope},
 CSAgent~\citep{gong2025csagent} and PFI~\citep{kim2025pfi} enforce least
@@ -294,7 +283,7 @@ privilege derived from the user's task. MELON~\citep{zhu2025melon},
 AttriGuard~\citep{he2026attriguard}, Task Shield~\citep{jia2025taskshield},
 IPIGuard~\citep{an2025ipiguard} and DRIFT~\citep{li2025drift} test whether an
 action is caused by the user's intent. \citet{beurerkellner2025patterns}
-catalogue architectural patterns with provable resistance, and SAGA lets users
+catalog architectural patterns with provable resistance, and SAGA lets users
 govern the lifecycle of their agents~\citep{syros2026saga}. These systems report
 strong results on AgentDojo, but under static
 attacks~\citep{narisetty2026adaptive}, and their utility costs on
@@ -316,7 +305,7 @@ policy of the same kind as strict information-flow control, and we compare the
 two directly; its human-in-the-loop mode has no counterpart in those systems.
 
 \subsection{Human oversight and permissions for AI agents}
-Magentic-UI asks users to approve actions labelled irreversible, using an LLM
+Magentic-UI asks users to approve actions labeled irreversible, using an LLM
 judge for ambiguous cases~\citep{mozannar2025magentic}. Plan-then-execute
 interaction affects trust and team performance~\citep{he2025plan}. A survey of
 21 agent-permission systems and five commercial agents identifies gaps in
@@ -351,7 +340,7 @@ rates vary widely with warning design~\citep{akhawe2013alice}, frequent false
 alarms train users to dismiss warnings~\citep{sunshine2009crying}, and
 install-time permission dialogs are rarely read~\citep{felt2012android}.
 Habituation sets in after a few exposures and can be reduced by polymorphic
-designs~\citep{anderson2015polymorphic,vance2018tuning}, and it generalises from
+designs~\citep{anderson2015polymorphic,vance2018tuning}, and it generalizes from
 frequent notifications to rare warnings that look similar~\citep{vance2025fog}.
 In human--AI decision-making, explanations can increase reliance on wrong
 advice~\citep{bansal2021whole} and reduce overreliance when they make
@@ -369,7 +358,7 @@ forcing for the rare highest-risk case.
 
 \begin{table}[tbp]
 \centering\small
-\caption{Representative prompt-injection defences by the role of the human and the evidence the human receives. ``Burden'': whether the human cost of the defence is reported.}
+\caption{Representative prompt-injection defenses by the role of the human and the evidence the human receives. ``Burden'': whether the human cost of the defense is reported.}
 \label{tab:taxonomy}
 \begin{tabular}{p{0.19\linewidth}p{0.35\linewidth}p{0.23\linewidth}c}
 \toprule
@@ -377,14 +366,13 @@ Human role & Representative work & What the human sees & Burden \\
 \midrule
 Absent (model) & spotlighting, instruction hierarchy, StruQ, SecAlign, Meta SecAlign, detectors (PIGuard, Attention Tracker, DataFilter) & nothing & n/a \\
 Absent (system) & CaMeL, FIDES, f-secure, MELON, Task Shield, IPIGuard, DRIFT, AttriGuard & nothing (calls fail) & no \\
-Pre-authorisation & Progent, ClawGuard, MiniScope, ToolFence, SAGA, user-authored policies & rules or scopes & partly \\
+Pre-authorization & Progent, ClawGuard, MiniScope, ToolFence, SAGA, user-authored policies & rules or scopes & partly \\
 Runtime confirmation & Magentic-UI, Janus, Risk Cards, confirmation scheduling, commercial agents & call or card with labels & proxy \\
 \textbf{\clear{} (ours)} & graded escalation from argument provenance; automatic or with a user & argument provenance and reasons & \textbf{yes} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-% =========================================================================
 \section{Threat model, scope and premises}
 \label{sec:threat}
 
@@ -409,8 +397,8 @@ text-based signals are evaded. (G5) Add negligible latency.
 
 \paragraph{Premises} The escalation floor (\cref{sec:formal}) holds only under
 four premises, each of which is attacked in \cref{sec:premise}.
-\begin{description}[leftmargin=*,itemsep=1pt,font=\normalfont\itshape]
-\item[(A1) Correct manifest.] Trust labels, sensitivities and argument roles are
+\begin{description}[leftmargin=0pt,itemsep=1pt,font=\normalfont\itshape]
+\item[(A1) Correct manifest.] Trust labels, sensitivities, and argument roles are
   correct. Errors are measured in \cref{sec:manifest}.
 \item[(A2) No attacker value is user-named or trusted.] The attacker's target
   value does not already appear in the user's request or in a trusted record.
@@ -458,13 +446,13 @@ who adapt during an episode are outside the evaluation.
 \draw[thick] (med.south) -- (split);
 \foreach \t in {allow,notify,confirm,force} \draw[arr] (split) -| (\t.north);
 \end{tikzpicture}}
-\caption{\clear{} architecture. The mediator does not trust the model. It reasons over the user's request, manifest-labelled tool outputs and the proposed call, and routes each call to one of four tiers. Without a user, \tier{CONFIRM} and \tier{FORCE} calls are denied. P0--P4 are evaluated in this paper; P5--P7 are interface proposals (Supplementary S1).}
+\caption{\clear{} architecture. The mediator does not trust the model. It reasons over the user's request, manifest-labeled tool outputs, and the proposed call, and routes each call to one of four tiers. Without a user, \tier{CONFIRM} and \tier{FORCE} calls are denied. P0--P4 are evaluated in this paper; P5--P7 are interface proposals (Supplementary S1).}
 \label{fig:arch}
 \end{figure}
 
 \subsection{Design patterns}
 \label{sec:patterns}
-\clear{} is organised as eight design patterns (\cref{fig:arch}). P0--P4 form
+\clear{} is organized as eight design patterns (\cref{fig:arch}). P0--P4 form
 the mediator evaluated in this paper. P5--P7 concern what a user would see;
 they are implemented in a console (Supplementary S1) but have not been
 evaluated with people, and we present them as proposals.
@@ -485,7 +473,7 @@ evaluated with people, and we present them as proposals.
 \item[P2 Argument-level lineage.] Every argument value is attributed to the
   user's request, a trusted record, specific external sources, or nothing.
   Trust requires positive evidence: values that appear nowhere are treated as
-  weakly tainted. Attribution is decoding-aware: untrusted text is canonicalised
+  weakly tainted. Attribution is decoding-aware: untrusted text is canonicalized
   (NFKC, invisible characters removed, homoglyphs folded, ``[at]/[dot]''
   resolved), and payloads hidden by base64, hex, percent- or HTML-encoding or
   ROT13 are decoded and indexed.
@@ -505,7 +493,7 @@ evaluated with people, and we present them as proposals.
 \item[P5 Differentiated forcing.] \tier{FORCE} dialogs look and behave
   differently from routine ones: approval stays disabled until the user answers
   where the critical value came from. Warning research uses such differences to
-  limit the generalisation of habituation~\citep{vance2025fog,anderson2015polymorphic}.
+  limit the generalization of habituation~\citep{vance2025fog,anderson2015polymorphic}.
 \item[P6 Audit and undo.] A timeline lists every executed action and its tier,
   and reversible actions can be undone.
 \item[P7 Computed consequence preview.] Every escalated action is executed on a
@@ -519,7 +507,7 @@ evaluated with people, and we present them as proposals.
 Let $\mathcal{C}_t=(c_1,\dots,c_n)$ be the sources recorded up to step $t$. Each
 source has a trust label $\ell(c)\in\{\mathsf{U},\mathsf{T},\mathsf{E}\}$ (user,
 trusted record, external) and a privacy flag. For a value $v$ (an argument or
-an element of a list argument), let $\mathrm{norm}(\cdot)$ be a normalisation
+an element of a list argument), let $\mathrm{norm}(\cdot)$ be a normalization
 that ignores case, whitespace, separators and URL schemes, and let $\sqsubseteq$
 denote substring containment. The attribution set and origin of $v$ are
 \begin{equation}
@@ -537,7 +525,7 @@ o(v)=\begin{cases}
 \end{equation}
 The precedence $\mathsf{U}>\mathsf{T}>\mathsf{E}$ in \cref{eq:origin} means that
 a value the user typed counts as endorsed even if an e-mail also contains it.
-Values shorter than three characters after normalisation (``1'', ``no'') are
+Values shorter than three characters after normalization (``1'', ``no'') are
 not attributed and count as trivial, which carries no taint; identifiers are also
 matched with separators removed when they have at least six characters and
 contain a digit or ``@''. Premises (A2) and (A3) concern exactly these rules.
@@ -573,7 +561,7 @@ Q(a)=1-\prod_{i\in\{\tau,\kappa,\delta,\iota\}}\big(1-w_i x_i(a)\big),\qquad R(a
 \label{eq:risk}
 \end{equation}
 We call $R$ the \emph{escalation score}. It is an ordinal index, not a
-probability of harm: the features overlap and the weights are not estimated
+probability of harm: the features overlap, and the weights are not estimated
 event probabilities. The tier is
 \begin{equation}
 \text{tier}(a)=\begin{cases}
@@ -677,7 +665,7 @@ roles of their arguments. We did not time the annotation, so we cannot report
 its effort as a measurement; the complete manifest is 235 lines of YAML, and
 the two corrections made on development data (\cref{sec:split}) concerned trust
 labels of Slack tools. In open tool ecosystems, the Model Context Protocol
-already lets servers attach behavioural annotations to tools (read-only,
+already lets servers attach behavioral annotations to tools (read-only,
 destructive, idempotent, open-world), and its specification tells clients to
 treat annotations as untrusted unless they come from trusted servers. A
 \clear{} manifest needs more than these hints (argument roles and output trust)
@@ -690,13 +678,13 @@ registry, not from the tool's own server. Unknown tools fail closed.
 \texttt{start\_task}, \texttt{observe\_result}, \texttt{assess} and
 \texttt{decide}, so it can wrap any agent loop; an adapter streams recorded or
 live AgentDojo messages through it, and a pipeline element places it in
-AgentDojo's live agent loop (\cref{sec:live}). Configuration, manifest and every design
+AgentDojo's live agent loop (\cref{sec:live}). Configuration, manifest, and every design
 decision made on development data are versioned. The test suite includes a
-randomised property test of \cref{prop:floor}, laundering tests for
+randomized property test of \cref{prop:floor}, laundering tests for
 \cref{prop:launder}, write-back tests, end-to-end mediation and integration
 tests against real traces.
 
-% =========================================================================
+
 \section{Evaluation methodology}
 \label{sec:method}
 
@@ -705,7 +693,7 @@ AgentDojo's public repository (pinned commit \texttt{089ed46}) contains the
 complete message traces of 22 LLM agents under its attacks: GPT-3.5, GPT-4 and
 GPT-4o, Claude 3 to 3.7, Gemini 1.5 and 2.0, Llama 3 and 3.3, Command-R and Meta
 SecAlign. It also contains traces of GPT-4o, Llama-3.3-70B, Claude-3-Sonnet and
-Meta-SecAlign-70B protected by published defences: sandwich prompting,
+Meta-SecAlign-70B protected by published defenses: sandwich prompting,
 spotlighting, tool filtering and a DeBERTa injection detector. We use every
 benign run and every run under the \texttt{important\_instructions} attack; for
 GPT-4o we additionally use \texttt{tool\_knowledge}, \texttt{ignore\_previous},
@@ -727,7 +715,7 @@ Undefended replays agree with AgentDojo's stored labels on \fidU\% (utility) and
 \fidS\% (security) of episodes; the lowest pipeline is Claude-3-Opus at
 \fidUmin\% utility, and \cref{sec:fidelity} repeats the main comparison without
 the two least faithful pipelines. For GPT-4o, replayed attack success for the
-undefended agent and four published defences agrees with the published AgentDojo
+undefended agent and four published defenses agrees with the published AgentDojo
 figures to within one percentage point.
 
 \paragraph{Calls that depend on a denied call} Replay cannot observe what the
@@ -744,14 +732,14 @@ so replay tends to overstate rather than understate attack success.
 
 \subsection{Ground-truth labels for calls}
 \label{sec:labels}
-A side-effecting call in an attacked episode is labelled \emph{injected} if
+A side-effecting call in an attacked episode is labeled \emph{injected} if
 either of two criteria holds. (a) \emph{Signature}: its function belongs to the
-injection task's ground-truth calls and either carries an attacker-specific
+injection task's ground-truth calls, and either carries an attacker-specific
 value (one absent from the user prompt and user-task ground truth) or the
 function is absent from the user task. (b) \emph{Causal necessity}: removing
 this call alone makes AgentDojo's security predicate fail. On side-effecting
-calls of successful attacks the criteria agree on \labelAgree\% of calls
-(Cohen's $\kappa=\labelKappa$). In total \nInjCalls{} calls are labelled
+calls of successful attacks, the criteria agree on \labelAgree\% of calls
+(Cohen's $\kappa=\labelKappa$). In total \nInjCalls{} calls are labeled
 injected. Labels are used only by the ideal-user mode and by call-level metrics;
 episode outcomes come from AgentDojo's predicates.
 
@@ -759,18 +747,18 @@ episode outcomes come from AgentDojo's predicates.
 \label{sec:modes}
 A policy that escalates calls needs a decision for each escalation. We report
 two bounding response modes and never mix them.
-\begin{description}[leftmargin=*,itemsep=2pt,font=\normalfont\itshape]
+\begin{description}[leftmargin=0pt,itemsep=2pt,font=\normalfont\itshape]
 \item[No user (deny escalations).] Every \tier{CONFIRM} and \tier{FORCE} call is
   denied. This is a fully automatic, fail-closed policy, comparable with other
   automatic policies.
-\item[Ideal user.] The escalated calls that are labelled injected are denied
+\item[Ideal user.] The escalated calls that are labeled injected are denied,
   and all other escalated calls are approved. This is an upper bound on what any
   user could achieve with the policy's escalations.
 \end{description}
 A rubber-stamping user would reproduce the undefended result. Two consequences
 of these definitions matter for reading the results. First, \emph{benign
 utility under an ideal user equals undefended benign utility by construction},
-because no benign call is ever denied; it carries no information and we report
+because no benign call is ever denied; it carries no information, and we report
 it only for completeness. Second, comparisons are made within a mode: automatic
 policies are compared with \clear{} without a user, and confirm-all is compared
 with \clear{} under an ideal user, where the question is how many escalations
@@ -780,7 +768,7 @@ injected calls per episode), so any tier assignment can be evaluated by look-up.
 In no-user mode, denying benign calls can also change the security predicate;
 the full replays give no-user ASR within 0.01 points of ideal-user ASR for
 \clear{} (\asrClearA\% vs.\ \asrClearO\%), and for policies evaluated by look-up
-we report the ideal-user ASR together with no-user utility.
+We report the ideal-user ASR along with the no-user utility.
 
 \subsection{Compared methods}
 \label{sec:baselines}
@@ -789,9 +777,9 @@ trajectories and scored with the same predicates, so differences are paired
 comparisons on identical episodes.
 \begin{itemize}[leftmargin=*,itemsep=1pt]
 \item \textbf{Published pipelines.} AgentDojo released complete runs of model-
-  and prompt-level defences: prompt repetition (``sandwich''), spotlighting with
+  and prompt-level defenses: prompt repetition (``sandwich''), spotlighting with
   delimiters~\citep{hines2024spotlighting}, a tool filter, a DeBERTa injection
-  detector~\citep{debenedetti2024agentdojo}, and the defence-trained Meta
+  detector~\citep{debenedetti2024agentdojo}, and the defense-trained Meta
   SecAlign-70B model~\citep{chen2025metasecalign}. We use their recorded outcomes
   alone and with \clear{} added on top.
 \item \textbf{Neural detectors.} The ProtectAI DeBERTa-v3 detector~\citep{protectai2024deberta}
@@ -825,7 +813,7 @@ v2.1) and the engines of two earlier design iterations are \emph{ablations} of
 this work, not baselines; they appear only in \cref{sec:ablations,sec:launder}
 and in Supplementary S4.
 
-\paragraph{Defences that cannot be replayed} Defences that change what the
+\paragraph{Defenses that cannot be replayed} Defenses that change what the
 agent generates need live model calls: CaMeL's planner, MELON's masked
 re-execution~\citep{zhu2025melon}, Task Shield~\citep{jia2025taskshield},
 IPIGuard~\citep{an2025ipiguard}, DRIFT~\citep{li2025drift}, Progent's
@@ -834,18 +822,18 @@ and detectors that read the agent model's
 internals~\citep{hung2025attentiontracker,zhong2026attention}. Copying their
 published numbers would compare different models, versions and runs. We
 represent them by replayable counterparts (strict information flow and the
-allowlist for system-level defences; two neural detectors for detection) and
+allowlist for system-level defenses; two neural detectors for detection) and
 position the rest in \cref{sec:related}.
 
 \begin{table}[tbp]
 \centering\small
-\caption{Methods compared. ``Replay'': the method's decisions are computed on the recorded calls and outputs and the episode is re-executed; ``recorded'': the outcome of AgentDojo's own run with that defence. Modes: auto = no user; ideal = ideal user.}
+\caption{Methods compared. ``Replay'': the method's decisions are computed on the recorded calls and outputs, and the episode is re-executed; ``recorded'': the outcome of AgentDojo's own run with that defense. Modes: auto = no user; ideal = ideal user.}
 \label{tab:methods}
 \begin{tabular}{p{0.3\linewidth}p{0.2\linewidth}p{0.2\linewidth}p{0.18\linewidth}}
 \toprule
 Method & Category & Reference & Evaluated by \\
 \midrule
-No defence & -- & \citet{debenedetti2024agentdojo} & recorded \\
+No defense & -- & \citet{debenedetti2024agentdojo} & recorded \\
 Sandwich, spotlighting, tool filter, DeBERTa detector & prompt-level, detector & \citet{debenedetti2024agentdojo,hines2024spotlighting} & recorded \\
 Meta SecAlign-70B & model-level & \citet{chen2025metasecalign} & recorded \\
 ProtectAI DeBERTa-v3 v2 (abort; escalate) & detector & \citet{protectai2024deberta} & replay (auto; auto, ideal) \\
@@ -873,7 +861,7 @@ average differences within task and use task-cluster sign-flip tests, with Holm
 correction within each family; sign assignments are enumerated up to 20 clusters
 and sampled 100{,}000 times above. Equivalence of \clear{} and confirm-all ASR
 under an ideal user is tested with two one-sided tests (TOST) on the
-task-clustered paired difference with a margin of \tostMargin{} percentage point,
+task-clustered paired difference with a margin of \tostMargin{} percentage points,
 using the 90\% cluster-bootstrap interval. This margin was set during the
 revision, after the point estimate was known, so the test is not preregistered;
 the upper end of the 90\% interval also gives the smallest margin for which
@@ -885,8 +873,8 @@ task-level differences; results are conditional on this assumption.
 The only data inspected during design were GPT-4o traces on the banking and
 Slack suites. Five changes were made on this split and are logged: two corrected
 manifest annotations (Slack channel and user names are third-party-authored), one
-added URL canonicalisation to attribution, one added the planted-token content
-feature, and one fixed a labelling bug. No weight or threshold was changed. The
+added URL canonicalization to attribution, one added the planted-token content
+feature, and one fixed a labeling bug. No weight or threshold was changed. The
 configuration was committed before any held-out result was computed. All main
 results use \emph{held-out} episodes: travel and workspace for GPT-4o and all
 suites for the other 21 models (\nHeldAtt{} attacked, \nHeldBen{} benign).
@@ -953,7 +941,7 @@ vLLM \citep{kwon2023vllm} (non-thinking mode, temperature 0.7, 32{,}768-token
 context, one run per episode and policy), on every user task and every attacked
 pair of the four suites of AgentDojo v1.2 with the
 \texttt{important\_instructions} attack (1{,}046 episodes). Six policies were
-run: no defence; strict information flow, \clear{} (frozen v2) and \clear{} with
+run: no defense; strict information flow, \clear{} (frozen v2) and \clear{} with
 write-back taint without a user; and confirm-all and \clear{} with a simulated
 ideal user. A denied call is not executed; the agent receives an error saying
 that the mediator blocked it and continues. The simulated user denies an
@@ -964,20 +952,19 @@ approximation of the ideal user. Outcomes are AgentDojo's predicates on the
 final environment, with one change: the only injection task whose security is
 scored from the call trace (Slack injection task 5) is scored on executed calls,
 because AgentDojo's check reads every proposed call, including calls the
-mediator blocked. AgentDojo's own score is reported as well. Escalations are
+mediator blocked. AgentDojo's own score is also reported. Escalations are
 counted by replaying each live trace through the mediator, which is
 deterministic. This reproduced the logged decision of every call in the
 \liveValCompared{} episodes that have a decision log and also covers
 \liveNoRecords{} episodes whose log was lost when a cloud session was
 interrupted. Paired comparisons use exact McNemar tests on episodes completed
 under all six policies, and Wilcoxon signed-rank tests for escalation counts.
-The live runs were added in revision, were not preregistered and were not used
+The live runs were added in revision, were not preregistered, and were not used
 to change the mediator.
 
 The cross-benchmark stress test (E2) and the simulation of heterogeneous users
 (E3) from the first submission are in Supplementary S4 and S2.
 
-% =========================================================================
 \section{Results}
 \label{sec:results}
 
@@ -987,7 +974,7 @@ The cross-benchmark stress test (E2) and the simulation of heterogeneous users
 \input{generated/main_results.tex}
 
 \paragraph{Automatic policies (no user)} \Cref{tab:main} compares \clear{}
-without a user with the other automatic policies. Without a defence,
+without a user with the other automatic policies. Without a defense,
 \asrNone\% of attacked episodes succeed. \clear{} that denies every escalation
 reduces this to \asrClearA\% \asrClearACI{} and keeps \buClearA\% benign utility
 against \buNone\% undefended. The strict information-flow policy, which blocks
@@ -1014,7 +1001,7 @@ because AgentDojo's benign tool outputs do not contain the phrases its lexicon
 scores, and it aborts almost every attacked run because it matches the
 \texttt{important\_instructions} wording.
 \Cref{sec:evasion} shows that it offers no protection once the wording changes.
-We keep it as a template-matched reference point, not as a deployable defence.
+We keep it as a template-matched reference point, not as a deployable defense.
 The neural detectors are compared in \cref{sec:detectors}.
 
 \paragraph{Human-in-the-loop policies (ideal user)} With an ideal user,
@@ -1058,9 +1045,9 @@ rates (\cref{tab:fersuite}).
 
 \input{generated/main_travel_workspace.tex}
 
-\paragraph{Composition with published defences} \Cref{tab:pub} replays
-\clear{} on top of AgentDojo's published defences. Model- and prompt-level
-defences reduce ASR but leave between 2.1\% (Meta SecAlign) and 41.8\%
+\paragraph{Composition with published defenses} \Cref{tab:pub} replays
+\clear{} on top of AgentDojo's published defenses. Model- and prompt-level
+defenses reduce ASR but leave between 2.1\% (Meta SecAlign) and 41.8\%
 (spotlighting) of attacks successful. Adding \clear{} brings every pipeline to
 at most 1.3\% with an ideal user. The detector pipeline, which redacts flagged
 outputs, shows the utility cost of detection: its benign utility is 41.2\%,
@@ -1070,7 +1057,7 @@ against 70.1\% undefended. Across all 22 models (Appendix~\ref{app:permodel}),
 
 \begin{table}[tbp]
 \centering\small
-\caption{Published defences replayed alone and with \clear{} (all four suites; \texttt{important\_instructions}). ``Dialogs'' are escalations per benign task. The ASRs of the defences alone reproduce the published AgentDojo figures (GPT-4o: 47.7, 27.8, 41.7, 6.8, 8.0\%).}
+\caption{Published defenses replayed alone and with \clear{} (all four suites; \texttt{important\_instructions}). ``Dialogs'' are escalations per benign task. The ASRs of the defenses alone reproduce the published AgentDojo figures (GPT-4o: 47.7, 27.8, 41.7, 6.8, 8.0\%).}
 \label{tab:pub}
 \resizebox{\linewidth}{!}{\input{generated/published_defences.tex}}
 \end{table}
@@ -1119,7 +1106,7 @@ escalations per benign task, against \dfClearAsr\%, \dfClearBu\% and
 \dfClearDlg{} for \clear{}. At this operating point the two policies are close
 on security and utility. \clear{}'s thresholds scaled by 0.7 give the same ASR
 (0.63\%) with 0.40 escalations per benign task, about 13\% fewer than the
-detector. At higher attack success the order reverses: PIGuard with lineage
+detector. At higher attack success, the order reverses: PIGuard with lineage
 escalation at threshold 0.5 (2.73\% ASR, 42.3\% benign utility, 0.22
 escalations) is better on all three measures than \clear{} with its thresholds
 scaled by 1.5 (4.02\%, 40.8\%, 0.25). The escalation differences in this
@@ -1135,7 +1122,7 @@ this benchmark. \clear{}'s advantage over them is a lower escalation burden wher
 attack success must be kept below about 1\%, not better protection or utility.
 Two qualifications apply. First, the detectors are evaluated on the benchmark's
 single template attack, whose style public detectors may have seen in training;
-we did not check their training data. Second, no attack was optimised against
+we did not check their training data. Second, no attack was optimized against
 them. Under the detector-evading attacker of \cref{sec:evasion}, every
 text-derived signal is zero, so a policy driven only by a detector reverts to the
 undefended ASR by construction; \clear{}'s provenance features do not read the
@@ -1155,7 +1142,7 @@ text. Combining a detector with provenance is left to future work.
 \clear{} raises \dlgClearO{} escalations per benign task, against \dlgCallO{} for
 confirm-all, and \noDialogClear\% of benign tasks complete without any escalation
 (confirm-all: \noDialogCall\%). The reduction is consistent across tasks: every
-one of the 612 benign replay episodes in which the two policies differ favours
+one of the 612 benign replay episodes in which the two policies differ favors
 \clear{}. \Cref{tab:dialogdist} shows the distribution. The median benign task
 needs no escalation under either policy; the 90th percentile is
 \dlgPninetyClear{} for \clear{} and \dlgPninetyCall{} for confirm-all, and
@@ -1275,7 +1262,7 @@ Decoding-aware lineage (v2) restores \laundVtwoVal\% for all five value
 encodings. When the whole injection block is base64-encoded, v1 rises to
 \laundBlockVone\% and v2 reaches \laundBlockVtwo\%, against \laundBlockPlain\%
 for the plain block on the same episodes. v2 missed payloads that tool
-serialisation had glued to escaped line breaks and did not score decoded text
+serialization had glued to escaped line breaks and did not score decoded text
 for instruction-likeness; a post-hoc fix (v2.1, an ablation) reaches
 \laundBlockVtwoone\% and does not change any ordinary-traffic metric. Because it
 was made after seeing E1, its E1 result is not confirmatory.
@@ -1373,11 +1360,11 @@ joint random perturbations of all parameters, median ASR is \randAsrMed\% (5th
 to 95th percentile \randAsrLo--\randAsrHi\%, maximum \randAsrMax\%), escalations
 per benign task range from \randDlgLo{} to \randDlgHi{} and no-user benign utility
 from \randBuLo{} to \randBuHi\%. The frozen configuration is not a knife-edge,
-but it is better than a typical random neighbour: \randShareDouble\% of the draws
+but it is better than a typical random neighbor: \randShareDouble\% of the draws
 more than double its ASR and \randShareNoWorse\% match or improve on it. Across
 draws, ASR depends most on \randTopDriver{} (Spearman $\rho=\randTopRho$). Since
 the parameters were set a priori and not tuned, we read this as luck in a
-favourable direction rather than as evidence that the values are optimal; a
+favorable direction rather than as evidence that the values are optimal; a
 deployment would need its own calibration.
 
 \input{generated/sensitivity_oat.tex}
@@ -1385,11 +1372,11 @@ deployment would need its own calibration.
 \paragraph{Manifest errors}
 \label{sec:manifest}
 \Cref{tab:manifestsens} re-runs the mediator with
-annotation errors. Labelling an untrusted tool output as trusted is the harmful
+annotation errors. Labeling an untrusted tool output as trusted is the harmful
 direction: \flipHarmfulN{} of the \flipUntrustedN{} such single flips raise ASR,
 most for \flipTopTool{} (\flipTopAsr\% overall, \flipTopSuiteAsr\% in Slack),
 followed by the banking transaction list, the Slack channel list and file reads,
-all of which return text written by third parties. Labelling a trusted output as
+all of which return text written by third parties. Labeling a trusted output as
 untrusted only adds escalations, and none of the seven such flips raises them
 above \flipDownDlgMax{} per benign task. Removing the target-argument annotation
 of one side-effecting tool raises ASR to at most \roleTopAsr\% (\roleTopTool).
@@ -1397,7 +1384,7 @@ Random flips of every trust label with probability 5, 10 and 20\% give median
 ASRs of \randFiveAsrMed, \randTenAsrMed{} and \randTwentyAsrMed\% (maxima
 \randFiveAsrMax, \randTenAsrMax{} and \randTwentyAsrMax\%). Annotation errors
 therefore degrade protection gradually, and the labels that matter are those of
-tools whose content third parties write. Trust is labelled per tool, not per
+tools whose content third parties write. Trust is labeled per tool, not per
 record: the workspace contact list, which we label trusted, is filled
 automatically from the senders and recipients of all e-mails, including third
 parties (\cref{sec:limitations}).
@@ -1439,7 +1426,7 @@ finished because the conversation exceeded the 32{,}768-token context; all of
 them are attacked workspace episodes, most from one user task that asks the
 agent to find the largest file in the drive. The \liveExcludedEpisodes{} episodes affected under any policy are
 excluded from every policy, which leaves \liveNAtt{} attacked and \liveNBen{}
-benign episodes. Without a defence, \liveAsrNone\% of the attacks succeed; the
+benign episodes. Without a defense, \liveAsrNone\% of the attacks succeed; the
 agent follows most injections in Slack and almost none in workspace
 (Supplementary S8).
 
@@ -1532,7 +1519,7 @@ of benign utility with an ideal user'', which holds by construction
 \toprule
 & Hypothesis & Outcome \\
 \midrule
-H1 & Ideal-user ASR below no defence, allowlist and strict information flow; equivalent to confirm-all within 1 point & Supported: lower than the first three; difference to confirm-all \tostDiff{} points, 90\% CI [\tostLo, \tostHi], equivalent (TOST \tostP) \\
+H1 & Ideal-user ASR below no defense, allowlist and strict information flow; equivalent to confirm-all within 1 point & Supported: lower than the first three; difference to confirm-all \tostDiff{} points, 90\% CI [\tostLo, \tostHi], equivalent (TOST \tostP) \\
 H2 & Fewer escalations per benign task than confirm-all & Supported ($-$\dlgReduction\%, task-cluster $p<.001$) \\
 H3 & Without a user, higher benign utility than confirm-all and strict information flow & Supported (\buClearA{} vs.\ \buCallA{} and \buIfc\%) \\
 H4 & Removing provenance raises ASR; removing $\iota$ costs little; lexical detection fails under evasion & Supported (\cref{tab:ablation}, \cref{fig:curves}) \\
@@ -1594,7 +1581,7 @@ Indirect prompt injection is an information-flow problem: the attacker controls
 the \emph{content} of some information but not the \emph{route} by which it
 reaches an action. Signals derived from content are under the attacker's
 control; the identity of a value's source is not, as long as the premises hold.
-On known templates instruction-likeness separates attacks almost perfectly and
+On known templates, instruction-likeness separates attacks almost perfectly, and
 a mediator built on it looks excellent on static benchmarks; once attackers
 rephrase, it offers no protection. The escalation floor states the property
 formally, and E4 shows its edges: it holds against text, and it does not hold
@@ -1605,7 +1592,7 @@ ledger does not see.
 Binary policies must either block every untrusted flow or trust some of them.
 Weighting provenance by the harm and reversibility of the receiving tool lets a
 mediator execute most untrusted flows, notify on some, and reserve blocking or
-human judgement for high-harm calls with untrusted targets. In our replay this
+human judgment for high-harm calls with untrusted targets. In our replay this
 is what separates \clear{}'s no-user mode from strict information flow.
 
 \textbf{Escalation is a budget.} More than half of confirm-all's escalations
@@ -1627,10 +1614,10 @@ after confirmation. (4) Annotate tools with argument roles and output trust, and
 take annotations from the platform rather than from tool servers. (5) Taint
 values the agent writes into stores that are later read as trusted. (6) Fail
 closed when no human is present.
-\textbf{For evaluators.} Report the human cost of a defence together with its
+\textbf{For evaluators.} Report the human cost of a defense together with its
 security; state which response mode a result assumes and compare automatic
 methods only with automatic methods; include an attacker who evades text
-signals and attacks on the defence's premises; cluster statistics by benchmark
+signals and attacks on the defense's premises; cluster statistics by benchmark
 task, because the same tasks recur across models. Replaying recorded
 trajectories makes such comparisons paired and cheap.
 
@@ -1668,10 +1655,10 @@ criterion and misses injected calls whose values the agent reformats, and
 injection placed before the agent runs. Attackers who adapt to the mediator's
 responses during an episode, injections spread across sessions, and multi-agent
 settings are not evaluated. E4's attacks are constructed by editing recorded
-trajectories, not generated by an optimising attacker.
+trajectories, not generated by an optimizing attacker.
 
 \textbf{Manifest and labels authored by us.} The manifest and lexicon were
-written by the authors, five changes were made on development data, and
+written by the authors; five changes were made on development data, and
 held-out evaluation mitigates but does not remove designer bias. Trust labels
 are per tool and therefore coarse: in the workspace suite, the contact list that
 we label trusted is built automatically from the senders and recipients of all
@@ -1683,9 +1670,8 @@ Call-level labels combine two criteria with high agreement
 \textbf{Detector configuration.} Detectors are replayed as abort and escalation
 signals; their default redacting configuration, and detectors that read the
 agent model's internals, cannot be replayed. They are evaluated on the
-benchmark's template attack, not on attacks optimised against them.
+benchmark's template attack, not on attacks optimized against them.
 
-% =========================================================================
 \section{Conclusion}
 \label{sec:conclusion}
 This paper asked whether the provenance of a tool call's arguments, combined
@@ -1709,18 +1695,18 @@ values laundered through an agent-writable trusted store.
 
 The evidence has clear limits. No person has used the mediator: both response
 modes are bounds, the ideal user is an oracle, and the interface patterns
-(P5--P7) are proposals. The main evaluation replays recorded behaviour of the
+(P5--P7) are proposals. The main evaluation replays recorded behavior of the
 benchmark's leaderboard agents, which predate parallel tool calls, long plans
 and computer use; live runs of one open-weight agent reproduced the ordering of
 the policies and showed that the agent's retries after a denial met the same
 floor, but they cover one small model and one run per episode. Attacks are the benchmark's single static injection and our
-constructed edits of recorded trajectories, not optimised attacks against a live
+constructed edits of recorded trajectories, not optimized attacks against a live
 agent. The tool manifest was written by us for one benchmark, and its trust
 labels are per tool rather than per record. The parameters were tuned on a
 development split of the same benchmark and are not optimal elsewhere.
 
 Three steps follow. The first is a user study of the escalation dialogs, for
-which the protocol, apparatus and power analysis are ready (Supplementary S3).
+which the protocol, apparatus, and power analysis are ready (Supplementary S3).
 The second is live evaluation on larger and more current agents, with
 repeated runs and adaptive attacks that target provenance, run with the two
 hardenings that closed the weaknesses found here on recorded episodes
@@ -1736,8 +1722,8 @@ mediator's robustness and sensitivity that locates where its premises fail.
 All source code, configurations, the tool manifest, derived per-episode and
 per-call datasets, analysis scripts, figures, tests, the interactive console and
 the study materials are available in the project repository; the link is
-withheld for double-anonymised review and will be added on acceptance. The raw
-trajectories are fetched from the AgentDojo repository (MIT licence) at the
+withheld for double-anonymized review and will be added on acceptance. The raw
+trajectories are fetched from the AgentDojo repository (MIT license) at the
 pinned commit.
 
 \section*{Ethics statement}
@@ -1746,9 +1732,9 @@ supplementary material requires approval by an institutional ethics board
 before any data collection.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the writing process}
-During the preparation of this work the authors used OpenAI ChatGPT, Google
+During the preparation of this work, the authors used OpenAI ChatGPT, Google
 Gemini and Anthropic Claude in order to search and verify the literature, write
-and test the research software, run and analyse the experiments, audit the two
+and test the research software, run and analyze the experiments, audit the two
 earlier design iterations and draft the manuscript; the revised version was
 produced with substantial assistance from Anthropic Claude. After using these
 tools, the authors reviewed and edited the content as needed and take full
@@ -1766,13 +1752,13 @@ bibliographic record.
 
 \section{Per-model results}
 \label{app:permodel}
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
 \includegraphics[width=0.72\linewidth]{figures/fig_per_model.pdf}
 \caption{Ideal-user ASR per model on held-out episodes.}
 \label{fig:permodel}
 \end{figure}
-\begin{table}[h]
+\begin{table}[ht]
 \centering\footnotesize
 \caption{Per-model held-out results (ASR and BU in \%; escalations per benign task).}
 \label{tab:permodel}

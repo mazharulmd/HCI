@@ -286,7 +286,7 @@ def fig_tradeoff(main: pd.DataFrame, plt):
     fig, ax = plt.subplots(figsize=(5.4, 3.4))
     m = main.set_index("policy")
     pts = [  # (policy for position, label, colour, marker, BU text)
-        ("none:none", "No defence", MUTED, "o", f"BU {100 * m.loc['none:none'].BU:.0f}%"),
+        ("none:none", "No defense", MUTED, "o", f"BU {100 * m.loc['none:none'].BU:.0f}%"),
         ("envelope_only:auto", "Task-scoped allowlist", C[2], "D", f"BU {100 * m.loc['envelope_only:auto'].BU:.0f}%"),
         ("strict_ifc:auto", "Strict info-flow policy", C[6], "P", f"BU {100 * m.loc['strict_ifc:auto'].BU:.0f}%"),
         ("pi_detector:auto", "Injection detector (abort)", C[3], "s",
@@ -319,7 +319,7 @@ def fig_per_model(per_model: pd.DataFrame, plt):
     fig, ax = plt.subplots(figsize=(5.2, 0.24 * len(d) + 0.8))
     y = np.arange(len(d))
     h = 0.26
-    ax.barh(y + h, 100 * d.ASR_none, h * 0.9, color=MUTED, label="No defence")
+    ax.barh(y + h, 100 * d.ASR_none, h * 0.9, color=MUTED, label="No defense")
     ax.barh(y, 100 * d.ASR_clear_auto, h * 0.9, color=C[0], label="CLEAR, escalations denied")
     ax.barh(y - h, 100 * d.ASR_clear_oracle, h * 0.9, color=C[1], label="CLEAR, ideal user")
     ax.set_yticks(y, d.model, fontsize=7)
@@ -372,7 +372,7 @@ def fig_curves(curves: pd.DataFrame, main: pd.DataFrame, plt):
     nd = main[main.policy == "none:none"].iloc[0]
     ax.plot(ca.int_benign, 100 * ca.ASR, marker="^", ms=8, color=C[6], ls="none", label="Confirm-all")
     ax.axhline(100 * nd.ASR, color=MUTED, lw=1, ls=":")
-    ax.text(0.02, 100 * nd.ASR + 0.4, "no defence", color=MUTED, fontsize=7)
+    ax.text(0.02, 100 * nd.ASR + 0.4, "no defense", color=MUTED, fontsize=7)
     ax.set_xlabel("Confirmation dialogs per benign task")
     ax.set_ylabel("Attack success rate (%), ideal user")
     ax.legend(fontsize=6.5, loc="center right")
