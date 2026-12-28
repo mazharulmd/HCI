@@ -42,11 +42,28 @@ latexdiff --preamble=preamble.tex --flatten --encoding=utf8 --math-markup=whole 
   | grep -v '^%DIF LATEXDIFF\|^%DIF DEL \|^%DIF ADD ' \
   | sed 's/^\\usepackage{microtype}/%\\usepackage{microtype} % off in the marked-up copy: it conflicts with the highlighting/' \
   > "$NAME.tex"
+# deleted headings must not take a number, or the sections cited in the response shift
+python3 - "$NAME.tex" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+s, n = re.subn(r"\\((?:sub)*section)\{(\\DIFdel\{[^\n]*\}\})\n((?:[^\n]*\n){0,3}?)\\addtocounter\{\1\}\{-1\}%DIFAUXCMD\n",
+               r"\\\1*{\2\n\3", s)
+if re.search(r"\\addtocounter\{(?:sub)*section\}\{-1\}", s):
+    sys.exit("a deleted heading still takes a number")
+open(p, "w").write(s); print(n, "deleted headings unnumbered")
+PY
 pdflatex -interaction=batchmode "$NAME.tex" >/dev/null || true
 bibtex "$NAME" >/dev/null
 pdflatex -interaction=batchmode "$NAME.tex" >/dev/null || true
 pdflatex -interaction=batchmode "$NAME.tex" >/dev/null
 if grep -q '^!' "$NAME.log"; then echo "LaTeX errors in $NAME.log" >&2; exit 1; fi
+python3 - "$ROOT/paper/main.aux" "$NAME.aux" <<'PY'
+import re, sys
+clean, marked = (dict(re.findall(r"\\newlabel\{([^}@]+)\}\{\{([^}]*)\}", open(f, errors="replace").read())) for f in sys.argv[1:])
+bad = [(k, v, marked.get(k)) for k, v in clean.items() if marked.get(k) != v]
+if bad: sys.exit(f"numbering differs from the clean manuscript: {bad}")
+print(len(clean), "section, table, figure and equation numbers match the clean manuscript")
+PY
 cp "$NAME.pdf" "$OUT/$NAME.pdf"
 
 # LaTeX source zip: clean manuscript + marked-up source, the bibliography and every figure either uses
