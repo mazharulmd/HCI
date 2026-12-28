@@ -819,13 +819,14 @@ def manifest_table() -> None:
         for lab, args in (("T", s.target_args), ("V", s.value_args), ("C", s.content_args)):
             if args:
                 roles.append(f"{lab}: " + ", ".join(args))
-        rows.append([n.replace("_", "\\_"), s.capability.replace("_", "\\_"), f"{s.sensitivity:.1f}" if s.is_side_effecting
+        brk = "\\_\\allowbreak{}"  # long tool names wrap at an underscore instead of running into the next column
+        rows.append([n.replace("_", brk), s.capability.replace("_", brk), f"{s.sensitivity:.1f}" if s.is_side_effecting
                      else "--", ("yes" if s.reversible else "no") if s.is_side_effecting else "--",
                      "; ".join(roles).replace("_", "\\_") or "--",
                      s.output_trust if not s.is_side_effecting or n == "get_webpage" else "--",
                      "yes" if s.private_output else ""])
     lines = [r"\begingroup\footnotesize\setlength{\tabcolsep}{3pt}",
-             r"\begin{longtable}{p{0.27\linewidth}p{0.13\linewidth}rcp{0.25\linewidth}lc}",
+             r"\begin{longtable}{>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.15\linewidth}rc>{\raggedright\arraybackslash}p{0.22\linewidth}lc}",
              r"\caption{The complete tool manifest used in all experiments (AgentDojo; " + str(len(rows)) + r" tools). $s$: sensitivity "
              r"$s(f)$; Rev.: reversible; argument roles T = target, V = value, C = content; Output: trust label of the "
              r"tool's output; Priv.: output contains the user's private data. Unknown tools fail closed ($s=0.8$, "

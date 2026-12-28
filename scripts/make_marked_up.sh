@@ -19,13 +19,14 @@ git -C "$ROOT" archive "$BASE" paper | tar -x -C "$W/old"
 cp -r "$ROOT/paper/main.tex" "$ROOT/paper/references.bib" "$ROOT/paper/generated" "$ROOT/paper/figures" "$W/"
 cd "$W"
 
-# soul cannot highlight a thousands separator written as {,}; use one macro instead
+# soul cannot highlight a thousands separator written as {,}; use one macro
+# instead, and the same for the dash in a range of two number macros, which it misplaces
 # (comparison copies only; none of these occurs in math mode)
 for f in main.tex generated/*.tex old/paper/main.tex old/paper/generated/*.tex; do
-  [ -f "$f" ] && sed -i 's/{,}/\\numsep /g' "$f"
+  [ -f "$f" ] && sed -i -e 's/{,}/\\numsep /g' -e 's/\([A-Za-z]\)--\\/\1\\rngdash \\/g' "$f"
 done
 # soul must know the commands that may appear inside highlighted text
-REG='\soulregister\numsep0 \soulregister\cite7 \soulregister\citep7 \soulregister\citet7'
+REG='\soulregister\numsep0 \soulregister\rngdash0 \soulregister\cite7 \soulregister\citep7 \soulregister\citet7'
 REG="$REG"' \soulregister\ref7 \soulregister\cref7 \soulregister\Cref7 \soulregister\eqref7'
 REG="$REG"' \soulregister\emph1 \soulregister\textbf1 \soulregister\textit1 \soulregister\texttt1'
 REG="$REG"' \soulregister\textsc1 \soulregister\textsf1 \soulregister\tier1 \soulregister\clear0 \soulregister\mbox1'
