@@ -1,6 +1,13 @@
 %DIF PREAMBLE: added text highlighted in yellow, deleted text red with strikethrough
 \RequirePackage{xcolor}
 \RequirePackage{soul}
+% soul measures each word in a \vbox. LaTeX of 2025 ends that box with \par, which lineno has redefined;
+% the measurement then fails, words vanish and list labels report "perhaps a missing \item".
+% The plain paragraph end restores the measurement (no effect on older LaTeX)
+\makeatletter
+\let\DIFsoultt\SOUL@tt
+\def\SOUL@tt{\DIFsoultt\ifdefined\RawParEnd\let\par\RawParEnd\else\let\par\@@par\fi}
+\makeatother
 \sethlcolor{yellow}
 \setstcolor{red}
 % a deleted formula in display mode: red, with one line through it

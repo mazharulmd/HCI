@@ -77,7 +77,7 @@ def old_ref(m):
         t = num[keys[0]][1]
         return f"({t})" if m.group(1) == "eqref" else t
     groups = {}
-    for k in keys: groups.setdefault(KIND.get(num[k][0], num[k][0].capitalize()), []).append(num[k][1])
+    for k in keys: groups.setdefault(KIND.get(num[k][0], num[k][0].capitalize()), []).append(num[k][1].replace("Appendix", "").strip(" ~"))
     return " and ".join((g if len(v) == 1 else ("Appendices" if g == "Appendix" else g + "s")) + "~" +
                         (", ".join(v[:-1]) + " and " if len(v) > 1 else "") + v[-1] for g, v in groups.items())
 pos = [i for i, c in enumerate(old) if not c.isspace()]
